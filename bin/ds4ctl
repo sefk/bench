@@ -23,7 +23,7 @@ case "${1:-status}" in
     if [ ! -f "$DEST" ]; then
       echo "$LABEL not installed (bin/deploy-ds4)"
     elif info="$(launchctl print "system/$LABEL" 2>/dev/null)"; then
-      echo "$info" | grep -E '^\s*(state|pid|last exit code) =' | sed 's/^\s*/  /'
+      echo "$info" | grep -E $'^\t(state|pid|last exit code) =' | sed $'s/^\t/  /'
     else
       echo "$LABEL installed but not loaded (bin/ds4ctl start)"
     fi
