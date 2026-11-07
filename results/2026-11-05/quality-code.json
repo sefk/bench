@@ -1,0 +1,48 @@
+[
+  {
+    "model": "qwen/qwen3.8-flash-next@iq2_xxs",
+    "backend": "ds4",
+    "engine": "ds4",
+    "target": "qwen/qwen3.8-flash-next@iq2_xxs",
+    "mode": "no-think",
+    "machine": "M5 Max 128 GB",
+    "n": 175,
+    "code": {
+      "n": 175,
+      "correct": 95,
+      "pct": 54.285714285714285,
+      "ci95": [
+        46.891937006133624,
+        61.49537332882198
+      ],
+      "max_tokens": 4096,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 71,
+    "median_latency_s": 43.795
+  },
+  {
+    "model": "qwen/qwen3.8-flash-next@4bit-dyn",
+    "backend": "mtplx",
+    "engine": "mtplx",
+    "target": "qwen/qwen3.8-flash-next@4bit-dyn",
+    "mode": "no-think",
+    "machine": "M5 Max 128 GB",
+    "n": 175,
+    "code": {
+      "n": 175,
+      "correct": 80,
+      "pct": 45.714285714285715,
+      "ci95": [
+        38.504626671178,
+        53.108062993866355
+      ],
+      "max_tokens": 4096,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 93,
+    "median_latency_s": 39.185
+  }
+]
