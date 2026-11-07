@@ -7,4 +7,5 @@ urlpatterns = [
     path("api/rows/", views.api_rows, name="api_rows"),
     path("api/meta/", views.api_meta, name="api_meta"),
     path("api/new-mac/", views.api_new_mac, name="api_new_mac"),
+    path("api/options/", views.api_options, name="api_options"),
 ]

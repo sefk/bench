@@ -1,0 +1,501 @@
+{
+  "_about": "The option space for running local models on this Mac, hand-maintained: which engines, models and harnesses exist as choices, what each use case needs, what has been tried, measured or ruled out, and which experiments would settle the open questions. Read by dashboard/bench/loader.py for the Configurations tab, which joins the measured rows under results/ onto the model x engine matrix here. Statuses: current (in daily use), measured (benchmarked here), tried (used, not benchmarked), untested, ruled-out, shelved. Nothing here is a measurement; the numbers are in results/ and REPORT.md.",
+  "updated": "2026-11-07",
+
+  "machine": {
+    "name": "MacBook Pro M5 Max, 40-core GPU, 128 GB",
+    "since": "2026-11-04",
+    "notes": "~614 GB/s. The M1 Max 64 GB (Mac Studio) is the previous machine; its rows stay in results/ as machine 'M1 Max 64 GB'. iogpu.wired_limit_mb is at the default (about 75% of RAM); every result row records it."
+  },
+
+  "current": {
+    "summary": "Qwen3.8 Flash-Next Q2 on ds4 with --mtp, as the com.sefk.ds4-server LaunchDaemon on :8765, serving every local client: Hermes (samwise), ssrename, wrgpt-buddy.",
+    "since": "2026-11-06",
+    "model": "qwen/qwen3.8-flash-next@iq2_xxs",
+    "engine": "ds4",
+    "harnesses": ["hermes", "direct-api"],
+    "problems": [
+      {
+        "id": "concurrency",
+        "title": "No concurrency",
+        "detail": "ds4 runs one resident session unless started with --batched-session N. A second request, from a chat UI, a cron job or a parallel subagent, waits for the first to finish, and nothing has measured what N slots cost in memory or per-stream speed, or whether MTPLX's or llama.cpp's batching does better. Unmeasured on every engine here.",
+        "experiments": ["concurrency-bench", "second-resident-model"]
+      },
+      {
+        "id": "reliability",
+        "title": "No reliability signal",
+        "detail": "Whether the daemon is up and answering is only visible by watching macmon and ds4mon, and ds4mon is not usable for the purpose. There is no health probe, no uptime record, and no alert when a request fails or the server restarts.",
+        "experiments": ["health-probe"]
+      }
+    ]
+  },
+
+  "use_cases": [
+    {
+      "id": "general",
+      "title": "General-purpose model",
+      "examples": "wrgpt-buddy (poker advice), ssrename (screenshot naming, needs vision), westwing / westmarch classification and analysis",
+      "needs": [
+        "always on, OpenAI-compatible, no auth needed on the LAN",
+        "vision for ssrename",
+        "fast first token on short prompts; a few hundred tokens of output",
+        "structured output and tool calls that a Python client can rely on",
+        "two or three requests at once without any of them failing"
+      ],
+      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "direct-api"},
+      "why": "87.6% composite, the same as the 4-bit builds within the interval, at 42 GiB resident so there is 80 GB of headroom; 71-79 tok/s with --mtp; vision encoder loaded.",
+      "open": ["concurrency between these clients and samwise", "whether a smaller second model (gpt-oss-20b at ~12 GiB, 151 tok/s) should take the short classification jobs"]
+    },
+    {
+      "id": "pipelines",
+      "title": "24x7 pipelines",
+      "examples": "westmarch (mail, calendar, messages, health into a warehouse), peninsula-list-archive (list and feed archiving), future feed-processing projects: fetch, process, synthesise, surface",
+      "needs": [
+        "throughput over latency: thousands of short classification or extraction calls a day",
+        "unattended: restarts on failure, survives reboot and logout, logs that say what happened",
+        "a health endpoint the pipeline can check before it queues work",
+        "runs alongside interactive use without starving it, or a separate model that does",
+        "long context for synthesis over a day's worth of items"
+      ],
+      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "direct-api"},
+      "why": "Same daemon as everything else; 131k context; the LaunchDaemon restarts it. Nothing else has been tried for this role.",
+      "open": ["does a batch job starve an interactive request, and vice versa (concurrency-bench)", "whether to run the pipelines against a second, smaller resident model", "which engine's batching gives the best aggregate tok/s for many short requests"]
+    },
+    {
+      "id": "helper",
+      "title": "Helper agent (samwise)",
+      "examples": "Hermes Agent over the westmarch warehouse through a read-only MCP server; personal data never leaves the machine",
+      "needs": [
+        "reliable tool calling from a small-ish model with a short tool list",
+        "long context for a day of mail and messages",
+        "every model role (main, compression, titles, vision) on the local endpoint",
+        "availability when the pipelines are also running"
+      ],
+      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "hermes"},
+      "why": "Only configuration tried; works. Tool-call reliability and context handling are judged by use, not measured.",
+      "open": ["a tool-calling benchmark on the fixed item set", "Hermes gateway and cron jobs sharing the single ds4 slot with a live chat"]
+    },
+    {
+      "id": "coding",
+      "title": "Local coding",
+      "examples": "pi or Claude Code / Codex pointed at a local model",
+      "needs": [
+        "the strongest coder that fits: Flash-Next (62.5% SWE-bench Pro published; 54% LiveCodeBench at 4k here) or Qwen3.6-27B (60.6% at 16k)",
+        "16k+ output budgets, which means minutes per hard problem",
+        "a harness that speaks the engine's API well (MTPLX ships `mtplx connect` for Pi, Claude Code, OpenCode)"
+      ],
+      "pick": null,
+      "why": "Deferred. The hosted frontier models are far ahead for coding and the local harnesses have only been tried lightly; pi's config still points at LM Studio and the previous model.",
+      "open": ["whether to bother at all before the general and pipeline cases are settled"]
+    }
+  ],
+
+  "engines": [
+    {
+      "id": "ds4",
+      "name": "DwarfStar (ds4)",
+      "aliases": ["ds4mtp"],
+      "status": "current",
+      "version": "b3f5018 (2026-11-03), built from ~/src/ds4",
+      "url": "https://github.com/antirez/ds4",
+      "port": "8765 (daemon); 8000 in benchmark runs",
+      "weights": "its own GGUF packs (Q2: IQ2_XXS/Q2_K experts, Q4: Q4_K/MXFP4), n-gram table on SSD",
+      "apis": "OpenAI chat, Anthropic, Responses; streaming; tools; images with --vision",
+      "concurrency": "one resident session by default; --batched-session N preallocates N KV slots and queues beyond them. Qwen3.8 Flash-Next with resident weights on Metal batches the shared work natively, and --mtp batches speculative decoding too. Untested here.",
+      "observability": "a log (ds4mon tails it); no metrics endpoint, no UI. ds4ctl status says whether the API answers.",
+      "daemon": "yes, our own LaunchDaemon (com.sefk.ds4-server, bin/deploy-ds4, bin/ds4ctl); restarts on death, starts at boot",
+      "multi_model": "one model per process",
+      "reasoning_off": "the -no-think model alias",
+      "learned": "Q2 --mtp 71-79 tok/s at 42 GiB resident, 87.6% composite; Q4 89.1% at 70 GiB and 4% slower; decode flat from short to 16k prompts; --mtp adds 1.25-1.3x. On code, 54.3% at 4k against MTPLX's 45.7%, which is answer length, not weights. Beta and moves fast: rerun a speed check after each update.",
+      "pain": "no concurrency measured or configured; ds4mon is the only window into it; quality-bench had to learn its prefill rules.",
+      "next": "concurrency-bench with --batched-session 2/4; health-probe"
+    },
+    {
+      "id": "mtplx",
+      "name": "MTPLX",
+      "status": "measured",
+      "version": "2.12.2 (~/.mtplx/bin/mtplx, /Applications/MTPLX.app)",
+      "url": "https://github.com/youssofal/MTPLX",
+      "port": "8000",
+      "weights": "MLX packs forged for MTP (Flash-Next Bare Speed 78 GiB, Optimized Speed 87 GiB); only models MTPLX has forged",
+      "apis": "OpenAI and Anthropic; streaming",
+      "concurrency": "the richest controls of any engine here: --scheduler-mode {serial, cooperative, ar_batch, mtp_batch, hyper}, --batching-preset {solo, latency, agent, throughput}, --max-active-requests, --decode-batch-max, --batch-wait-ms. Untested here.",
+      "observability": "the app's dashboard, `mtplx status`, `mtplx trace` (timelines, TPS curves), a metrics directory, a per-response stats footer",
+      "daemon": "its own daemon under the app; the app shows 'crashed' when the daemon is stopped from the CLI and its restart button recovers it. Not managed by launchd here.",
+      "multi_model": "one model at a time",
+      "reasoning_off": "--reasoning off plus the empty think prefill",
+      "learned": "Flash-Next 4-bit: 83-86 tok/s at 1k, 70 at 4k, 64 at 16k; prefill 1.4-2k tok/s; 86.4% composite; temperature 0 and 0.6 within noise. 3x LM Studio on the same weights. 87 GiB resident leaves 1-6 GB free, so nothing else fits beside it. `mtplx connect` configures Pi, Claude Code, OpenCode, Open WebUI and Hermes.",
+      "pain": "memory; the app/CLI daemon disagreement; pack availability depends on MTPLX forging the model",
+      "next": "concurrency-bench across its batching presets; mtplx-exact-claim"
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "status": "measured",
+      "version": "CLI 43d4b26; models on /Volumes/ext1/lmstudio-models",
+      "url": "https://lmstudio.ai",
+      "port": "1234",
+      "weights": "MLX and GGUF from Hugging Face; everything it can download",
+      "apis": "OpenAI (and its own /api/v0 with perf counters); Anthropic compatible",
+      "concurrency": "requests to one model queue (lmsmon shows the depth); no parallel decode observed. Several models can be resident at once with per-model TTLs.",
+      "observability": "the best UI of the lot: loaded models, per-request stats, logs; `lms ps`, `lms log stream`; lmsmon here",
+      "daemon": "llmster headless service, or the com.sefk.lmstudio boot daemon kept in sef-dotfiles; JIT loads a model on first request",
+      "multi_model": "yes, with TTL eviction; the model-loading guardrail is off in ~/.lmstudio/settings.json",
+      "reasoning_off": "an empty <think></think> assistant prefill (ignores /no_think and chat_template_kwargs)",
+      "learned": "Right engine for the MLX 27B and 35b-a3b builds: 137 tok/s on 35b-a3b@4bit here, 151 on gpt-oss-20b. Wrong engine for Flash-Next: qwen4_exp support, 25 tok/s, 104 GiB resident, the 16k row returned nothing. Serves a different model than asked for without saying so; both tools check the served id.",
+      "pain": "Flash-Next; the silent model substitution; no multi-stream decode",
+      "next": "the second-resident-model experiment (a small MLX model under LM Studio beside ds4's 42 GiB)"
+    },
+    {
+      "id": "llamacpp",
+      "name": "llama.cpp (llama-server)",
+      "status": "untested",
+      "version": "not installed; brew has 0.8.0",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "port": "8080 by convention",
+      "weights": "any GGUF, including the Unsloth Flash-Next dynamic quants everyone else benchmarks (UD-Q2_K_XL 80 GB, UD-Q4_K_XL 111 GB)",
+      "apis": "OpenAI chat, completions, embeddings; streaming; tools",
+      "concurrency": "-np N parallel slots with continuous batching; the reference implementation of it on this hardware",
+      "observability": "/health, /metrics (Prometheus), /slots; the engine every monitoring tool already understands",
+      "daemon": "a plain process; would get the same LaunchDaemon treatment as ds4",
+      "multi_model": "one model per server; llama-swap or several servers for more",
+      "reasoning_off": "--chat-template-kwargs '{\"enable_thinking\":false}'",
+      "learned": "nothing here. Published: 36-48 tok/s plain decode on Flash-Next Q4 on an M5 Max; Unsloth claims 1.3-1.7x more from the MTP draft head in Daniel Hanchen's qwen4exp/mtp fork.",
+      "pain": "expected to trail ds4 and MTPLX on raw decode",
+      "next": "llamacpp-stock, then the MTP fork if quality is good and speed is the only gap"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "status": "untested",
+      "version": "0.40.6 installed, not running",
+      "url": "https://ollama.com",
+      "port": "11434",
+      "weights": "GGUF (llama.cpp underneath) from its library or imported",
+      "apis": "its own API and OpenAI compatible",
+      "concurrency": "OLLAMA_NUM_PARALLEL slots per model, OLLAMA_MAX_LOADED_MODELS, keep-alive per model; built for exactly the fleet-of-small-jobs case",
+      "observability": "logs; `ollama ps`",
+      "daemon": "yes, its own; model management and auto-unload",
+      "multi_model": "yes",
+      "reasoning_off": "think: false in the request",
+      "learned": "nothing here. Generally a step behind llama.cpp direct and well behind the MLX engines on Apple Silicon.",
+      "pain": "speed",
+      "next": "only as a pipeline host for a small second model, after llama.cpp"
+    },
+    {
+      "id": "omlx",
+      "name": "oMLX",
+      "status": "untested",
+      "version": "not installed",
+      "url": "",
+      "port": "",
+      "weights": "MLX",
+      "apis": "OpenAI; Anthropic",
+      "concurrency": "continuous batching and paged KV cache on MLX, by its own description",
+      "observability": "a web admin UI",
+      "daemon": "menu-bar app",
+      "multi_model": "yes",
+      "reasoning_off": "",
+      "learned": "nothing here. It is what MacStories used for the 87.8 tok/s Flash-Next figure on the M5 Ultra and what the community M5 Max 128 GB submissions (76-86 tok/s top ten) ran.",
+      "pain": "",
+      "next": "a candidate for the concurrency-bench if MTPLX and ds4 both disappoint on batching"
+    },
+    {
+      "id": "splash",
+      "name": "Splash (Inco AI)",
+      "status": "untested",
+      "version": "not installed",
+      "url": "",
+      "port": "",
+      "weights": "its own; tuned only for Qwen3.6-35B-A3B and Qwen3.8-27B; needs M3+ and macOS 26.4+",
+      "apis": "OpenAI",
+      "concurrency": "unknown",
+      "observability": "unknown",
+      "daemon": "unknown",
+      "multi_model": "no",
+      "reasoning_off": "unknown",
+      "learned": "nothing here. The engine dimension was built for it on 2026-11-04; the M1 could not run it and it has not been installed on the M5.",
+      "pain": "",
+      "next": "splash-27b; does not touch the Flash-Next decision"
+    },
+    {
+      "id": "fm",
+      "name": "Apple Foundation Model (fm serve)",
+      "status": "measured",
+      "version": "macOS 27 /usr/bin/fm",
+      "url": "",
+      "port": "",
+      "weights": "Apple's on-device model, nothing to download or hold resident",
+      "apis": "OpenAI chat; always streams; reports no token usage",
+      "concurrency": "unknown",
+      "observability": "none",
+      "daemon": "fm serve is a foreground process",
+      "multi_model": "no",
+      "reasoning_off": "n/a",
+      "learned": "68.4% composite, 16.6% on code, 33 tok/s. A 4,096-token context that overflows silently (HTTP 200, empty stream) and ignores max_tokens. Cheap for short prompts, not a candidate for anything here.",
+      "pain": "context; silent overflow",
+      "next": "none"
+    }
+  ],
+
+  "models": [
+    {
+      "id": "flash-next",
+      "name": "Qwen3.8 Flash-Next (125B-A6B MoE)",
+      "ids": ["qwen/qwen3.8-flash-next@iq2_xxs", "qwen/qwen3.8-flash-next@q4_k", "qwen/qwen3.8-flash-next@4bit-dyn", "qwen/qwen3.8-flash-next@4bit"],
+      "status": "current",
+      "published": "62.5% SWE-bench Pro at full precision; the best-scoring open coding model that fits 128 GB",
+      "footprint": "ds4 Q2 42 GiB, ds4 Q4 70 GiB, MTPLX 78-87 GiB, LM Studio 104 GiB (plus a 95 GiB n-gram table that ds4 and MTPLX leave on SSD)",
+      "learned": "Quality is the same within the interval on every build measured (86.4-89.1%); the choice between builds is memory and engine. Vision encoder available on ds4. Not usable under LM Studio.",
+      "next": "code-16k; concurrency-bench"
+    },
+    {
+      "id": "qwen3.6-35b-a3b",
+      "name": "Qwen3.6-35B-A3B (MoE)",
+      "ids": ["qwen/qwen3.6-35b-a3b@4bit", "qwen/qwen3.6-35b-a3b@8bit"],
+      "status": "measured",
+      "published": "",
+      "footprint": "~20 GiB at 4-bit under MLX",
+      "learned": "The M1 daily driver: 88.1% composite, 137 tok/s on the M5 under LM Studio, 50.9% on code at 16k. Beaten on quality by Flash-Next only within the interval, but Flash-Next is the stronger coder and has vision. 8-bit buys nothing.",
+      "next": "the small, fast second model for pipelines if the memory split (second-resident-model) pays"
+    },
+    {
+      "id": "gpt-oss-20b",
+      "name": "gpt-oss-20b (MoE, MXFP4)",
+      "ids": ["openai/gpt-oss-20b@mxfp4"],
+      "status": "measured",
+      "published": "",
+      "footprint": "~12 GiB",
+      "learned": "86.9% composite at low reasoning effort, 151 tok/s on the M5, 49.7% on code with 709-token answers: the best answer per token on the board and the cheapest. Weaker arithmetic (GSM8K 93.2%). Cannot turn reasoning off.",
+      "next": "the other candidate for second-resident-model: short classification jobs at 150 tok/s beside ds4"
+    },
+    {
+      "id": "qwen3.6-27b",
+      "name": "Qwen3.6-27B (dense)",
+      "ids": ["qwen/qwen3.6-27b@4bit", "qwen/qwen3.6-27b@8bit"],
+      "status": "measured",
+      "published": "",
+      "footprint": "16 GiB at 4-bit",
+      "learned": "Best quality among the LM Studio builds (89.6%) and the best coder of them (60.6% at 16k, p=0.008 over the MoE), at 32 tok/s on the M5. Flash-Next matches its quality at twice the speed.",
+      "next": "the control model for mtplx-exact-claim and splash-27b"
+    },
+    {
+      "id": "qwen3.8-27b",
+      "name": "Qwen3.8-27B (dense)",
+      "ids": ["qwen/qwen3.8-27b@4bit", "qwen/qwen3.8-27b@8bit", "qwen/qwen3.8-27b@q4_k_m"],
+      "status": "ruled-out",
+      "published": "61.7% SWE-bench Pro",
+      "footprint": "15 GiB at 4-bit",
+      "learned": "A quality regression against 3.6-27B at the same speed: MMLU -7.4 at 4-bit (p=0.002). The GGUF build is no longer on disk.",
+      "next": "none"
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash Q2 (ds4 pack)",
+      "ids": ["deepseek/deepseek-v4-flash@iq2_xxs"],
+      "status": "untested",
+      "published": "52.6% SWE-bench Pro at full precision; DwarfStar's recommended baseline for a 128 GB Mac: 81 GiB resident, 34.4 tok/s at 32K on an M5 Max",
+      "footprint": "81 GiB resident, ~87 GB download",
+      "learned": "nothing here. Its 2-bit quality is unmeasured; Unsloth's KL figures are the only signal (m5-ultra-models.md).",
+      "next": "deepseek-v4-flash-q2: the one run that could change the daily-driver pick"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash Q2 (ds4 pack)",
+      "ids": [],
+      "status": "untested",
+      "published": "named by DwarfStar's hardware guide as fitting 128 GB with a modest context",
+      "footprint": "unknown here",
+      "learned": "nothing here.",
+      "next": "after DeepSeek, if that run is interesting"
+    },
+    {
+      "id": "fm",
+      "name": "Apple on-device Foundation Model",
+      "ids": ["fm:system"],
+      "status": "ruled-out",
+      "published": "",
+      "footprint": "already resident",
+      "learned": "68.4% composite, 4k context, silent overflow. Not a candidate for any use case here.",
+      "next": "none"
+    }
+  ],
+
+  "matrix": {
+    "flash-next|lmstudio": {"status": "ruled-out", "note": "qwen4_exp support: 25 tok/s, 104 GiB, 16k failed"},
+    "flash-next|llamacpp": {"status": "untested", "note": "published 36-48 tok/s plain, 1.3-1.7x more with the MTP fork; UD-Q2_K_XL is the 2-bit comparison to ds4 Q2"},
+    "flash-next|ollama": {"status": "untested", "note": "would run the same GGUFs as llama.cpp, slower"},
+    "flash-next|omlx": {"status": "untested", "note": "community M5 Max 128 GB figures 76-86 tok/s (MTP build)"},
+    "flash-next|splash": {"status": "no", "note": "Splash is tuned only for 35B-A3B and 27B"},
+    "flash-next|fm": {"status": "no", "note": ""},
+    "qwen3.6-35b-a3b|ds4": {"status": "no", "note": "ds4 ships packs for its own model list; no Qwen3.6 pack"},
+    "qwen3.6-35b-a3b|mtplx": {"status": "untested", "note": "if MTPLX has forged a 35B-A3B pack it is the fast second model under one engine"},
+    "qwen3.6-35b-a3b|llamacpp": {"status": "untested", "note": "the GGUF route for a small resident second model"},
+    "qwen3.6-35b-a3b|ollama": {"status": "untested", "note": ""},
+    "qwen3.6-35b-a3b|splash": {"status": "untested", "note": "one of Splash's two target models"},
+    "qwen3.6-27b|splash": {"status": "untested", "note": "one of Splash's two target models (splash-27b)"},
+    "qwen3.6-27b|mtplx": {"status": "untested", "note": "the plain-vs-MTP control for mtplx-exact-claim, if a 27B pack exists"},
+    "qwen3.6-27b|ds4": {"status": "no", "note": "no ds4 pack"},
+    "qwen3.8-27b|mtplx": {"status": "untested", "note": "MTPLX has a 27B pack (~16 GB); the exact-claim control"},
+    "qwen3.8-27b|ds4": {"status": "no", "note": "no ds4 pack"},
+    "gpt-oss-20b|ds4": {"status": "no", "note": "no ds4 pack"},
+    "gpt-oss-20b|mtplx": {"status": "no", "note": "no MTP head to draft from"},
+    "gpt-oss-20b|llamacpp": {"status": "untested", "note": "the GGUF route for the cheapest second model"},
+    "gpt-oss-20b|ollama": {"status": "untested", "note": ""},
+    "deepseek-v4-flash|ds4": {"status": "untested", "note": "deepseek-v4-flash-q2: 87 GB download, an overnight"},
+    "deepseek-v4-flash|mtplx": {"status": "no", "note": "no MTPLX pack"},
+    "deepseek-v4-flash|lmstudio": {"status": "no", "note": "a 4-bit build would not fit 128 GB"},
+    "glm-5.3-flash|ds4": {"status": "untested", "note": ""},
+    "fm|fm": {"status": "measured", "note": ""}
+  },
+
+  "harnesses": [
+    {
+      "id": "direct-api",
+      "name": "Project code (OpenAI client)",
+      "status": "current",
+      "used_by": "ssrename, wrgpt-buddy, westmarch and future pipelines",
+      "points_at": "ds4 :8765, model qwen3.8-flash-next (ssrename: qwen3.8-flash-next-chat)",
+      "learned": "Each project carries its own retry and timeout logic and none of them checks health first. ssrename and wrgpt-buddy moved from LM Studio to ds4 on 2026-11-06.",
+      "next": "a shared client convention: health check, queue-aware timeouts, one place to change the endpoint"
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "status": "current",
+      "used_by": "samwise",
+      "points_at": "ds4 :8765 for every model role; MCP tools shown to the model directly",
+      "learned": "Works as the helper agent with a short tool list. Its gateway and cron features would share the one ds4 slot with interactive chat.",
+      "next": "a tool-calling benchmark; the concurrency-bench result decides whether its cron jobs need their own slot or model"
+    },
+    {
+      "id": "pi",
+      "name": "pi",
+      "status": "tried",
+      "used_by": "local coding, lightly",
+      "points_at": "LM Studio :1234, qwen3.6-35b-a3b (stale: that model is no longer kept loaded)",
+      "learned": "Used little. `mtplx start pi` would repoint it at MTPLX; ds4 is OpenAI-compatible and could be added as a provider.",
+      "next": "repoint at ds4 or MTPLX before the next coding attempt, or leave it until the coding case is worth revisiting"
+    },
+    {
+      "id": "claude-code-local",
+      "name": "Claude Code / Codex on a local model",
+      "status": "untested",
+      "used_by": "",
+      "points_at": "MTPLX has `mtplx connect` for Claude Code; ds4 serves the Anthropic API",
+      "learned": "nothing here. Hosted frontier models do this job far better for now.",
+      "next": "low priority"
+    },
+    {
+      "id": "chat-ui",
+      "name": "A chat UI",
+      "status": "untested",
+      "used_by": "ad-hoc questions while something else is running",
+      "points_at": "candidates: MTPLX's web chat, LM Studio's chat (its own engine only), Open WebUI against any OpenAI endpoint",
+      "learned": "nothing settled. LM Studio's UI is what is missed; it only drives LM Studio's own models.",
+      "next": "pick one after the concurrency-bench says whether a chat beside a pipeline is survivable"
+    }
+  ],
+
+  "experiments": [
+    {
+      "id": "concurrency-bench",
+      "title": "Concurrency: what N simultaneous requests cost, per engine",
+      "priority": 1,
+      "status": "proposed",
+      "addresses": ["concurrency", "general", "pipelines", "helper"],
+      "question": "With 1, 2, 4 and 8 requests in flight, what are the aggregate tok/s, the per-stream decode, TTFT p50/p95 and the failure count, on ds4 (default one slot, then --batched-session 2 and 4), MTPLX (its batching presets) and LM Studio, for Flash-Next and for 35b-a3b? And what does each extra slot cost in memory?",
+      "cost": "Harness: a --concurrency flag on lmstudio-bench recording a concurrency field per row, and a dashboard tab. Runs: an evening; no download.",
+      "how": "lmstudio-bench --concurrency 1,2,4,8 ds4:... ; restart ds4 with --batched-session N between runs; MTPLX with --batching-preset throughput and agent.",
+      "expected": "ds4 default: per-stream speed holds and everyone else queues. ds4 batched and MTPLX: aggregate rises, per-stream falls; the question is by how much and at what memory. The answer picks the daemon's slot count and settles whether a second model is needed for the pipelines."
+    },
+    {
+      "id": "health-probe",
+      "title": "Reliability: a health probe and an availability record",
+      "priority": 2,
+      "status": "proposed",
+      "addresses": ["reliability", "pipelines"],
+      "question": "How often is the daemon not answering, how long does a restart take, and do requests fail while a long job runs?",
+      "cost": "A small probe (one short completion a minute against each configured endpoint, appended to results/health.jsonl) and a dashboard panel of availability and probe latency over time. An afternoon.",
+      "how": "A LaunchAgent running the probe; bin/ds4ctl status already knows how to ask. The dashboard reads the jsonl like any other result.",
+      "expected": "A line that says when the thing was up, which replaces watching macmon and ds4mon."
+    },
+    {
+      "id": "code-16k",
+      "title": "LiveCodeBench at 16k: the fair ds4-vs-MTPLX code score",
+      "priority": 3,
+      "status": "queued",
+      "addresses": ["coding"],
+      "question": "At 4k, ds4 Q2 scored 54.3% against MTPLX's 45.7%, but 71 and 93 answers were truncated and on the 75 problems both finished they tied. Does the gap survive when the answers can finish?",
+      "cost": "No download. One to two hours per engine; needs ds4 Q2 up, then MTPLX. The launchd/com.sefk.bench-code-16k.plist job exists for it.",
+      "how": "BUDGET=16384 ./run-code-quality.sh with the ds4 target (DS4_PREFILL=0), then the MTPLX one; it re-asks only the truncated rows.",
+      "expected": "Both rise to the mid-60s and the gap closes to noise. If ds4 still leads by five or more, the engines' sampling or templates are the story, not the 2-bit weights."
+    },
+    {
+      "id": "second-resident-model",
+      "title": "A second resident model beside ds4 Q2",
+      "priority": 4,
+      "status": "proposed",
+      "addresses": ["concurrency", "pipelines", "general"],
+      "question": "ds4 Q2 holds 42 GiB. Does gpt-oss-20b (~12 GiB, 151 tok/s) or 35b-a3b@4bit (~20 GiB, 137 tok/s) under LM Studio or llama.cpp run beside it at full speed, so the pipelines and short classification jobs never touch the Flash-Next slot?",
+      "cost": "No download; both models are on disk. A speed sweep of each with ds4 loaded and busy, then idle. An hour.",
+      "how": "ds4 daemon up; lmstudio-bench on the small model while a long ds4 request runs (the concurrency harness can drive the load).",
+      "expected": "Memory is fine (62 GiB total). The question is GPU contention: if the small model keeps 80%+ of its speed under ds4 load, the two-model split is the answer to the concurrency problem for the pipelines."
+    },
+    {
+      "id": "deepseek-v4-flash-q2",
+      "title": "DeepSeek V4 Flash Q2 on ds4: the model DwarfStar recommends",
+      "priority": 5,
+      "status": "queued",
+      "addresses": ["general", "helper"],
+      "question": "DwarfStar calls DeepSeek V4 Flash Q2 the baseline for a 128 GB Mac (81 GiB, 34.4 tok/s at 32K). Its 2-bit quality is unmeasured here. Is it worth half the speed of Flash-Next Q2?",
+      "cost": "~87 GB download to the internal SSD; a speed sweep, the 750-item set (about an hour), LiveCodeBench at 4k (three hours). An overnight.",
+      "how": "Same shape as .tmp/overnight2.sh: serve, lmstudio-bench ds4:<alias> --label deepseek/deepseek-v4-flash@iq2_xxs, quality-bench with DS4_PREFILL=0, with and without --mtp. Check ds4's alias and reasoning-off switch first.",
+      "expected": "Above 90% composite makes it the smart model for agentic work with Flash-Next as the fast one; below 88% it loses on both axes and leaves the roster."
+    },
+    {
+      "id": "llamacpp-stock",
+      "title": "llama.cpp for Flash-Next: stock, then the MTP fork",
+      "priority": 6,
+      "status": "queued",
+      "addresses": ["concurrency", "reliability", "pipelines"],
+      "question": "The engine every client and monitor already speaks, with -np slots and /metrics. How far behind ds4 and MTPLX is it on Flash-Next, and does the MTP fork close the gap?",
+      "cost": "brew install llama.cpp; UD-Q4_K_XL 111 GB or UD-Q2_K_XL 80 GB download; a speed sweep and a quality run per build. An evening; the fork needs a source build and a 4 GB MTP head.",
+      "how": "llama-server -m <gguf> --port 8080 -c 32768 -fa on -fit off --jinja, mmap on; LLAMACPP_URL=... ./lmstudio-bench llamacpp:<name> --label qwen/qwen3.8-flash-next@q4_k_xl; quality-bench the same way. Fork: danielhanchen/llama.cpp branch qwen4exp/mtp with -md <mtp gguf> --spec-type draft-mtp.",
+      "expected": "Stock 45-50 tok/s, quality within a point of ds4 Q4; with MTP 60-80. Behind ds4 Q2 on memory either way, ahead of everything on operability."
+    },
+    {
+      "id": "mtplx-exact-claim",
+      "title": "MTPLX's 'exact' claim",
+      "priority": 7,
+      "status": "queued",
+      "addresses": ["general"],
+      "question": "MTPLX says MTP drafting is lossless against a plain run of the same weights. On Qwen3.8-27B the same 4-bit weights exist under LM Studio: do the per-item answers match?",
+      "cost": "MTPLX 27B pack (~16 GB); two 750-item runs at temperature 0, twenty minutes each.",
+      "how": "quality-bench on mtplx:<27b> and on the LM Studio 27B at temperature 0; diff the per-item answers, not just the scores.",
+      "expected": "Identical or near-identical. Drift would mean MTPLX's Flash-Next numbers carry an unquantified quality tax."
+    },
+    {
+      "id": "wired-limit",
+      "title": "iogpu.wired_limit_mb at long context",
+      "priority": 8,
+      "status": "queued",
+      "addresses": ["general"],
+      "question": "Does raising the GPU wired limit from its default (~75% of RAM) to 120 GB change long-context speed, or let a 16k run of the 87 GiB MTPLX pack succeed where LM Studio's 104 GiB pack failed?",
+      "cost": "sudo sysctl iogpu.wired_limit_mb=122880 (resets on reboot); one speed sweep per engine. Cheap enough to fold into any other run; every row records the value.",
+      "how": "Set it before the next sweep.",
+      "expected": "Nothing measurable for ds4 Q2 (51 GiB planned), a few percent at 16k for MTPLX."
+    },
+    {
+      "id": "splash-27b",
+      "title": "Splash on Qwen3.8-27B and 35B-A3B",
+      "priority": 9,
+      "status": "queued",
+      "addresses": ["general"],
+      "question": "The engine dimension was built for it. Does it beat LM Studio's MLX on the two models it is tuned for?",
+      "cost": "Install and a server; one speed sweep, one quality run per model.",
+      "how": "SPLASH_URL=... ./lmstudio-bench splash:<model> --label qwen/qwen3.8-27b@4bit; SPLASH_PREFILL=0 if it cannot continue a prefill.",
+      "expected": "A speed win on 27B is plausible; it does not touch the Flash-Next decision."
+    }
+  ]
+}

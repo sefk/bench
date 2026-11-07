@@ -83,6 +83,25 @@ def load_new_mac(path: Path = NEW_MAC_PATH) -> dict:
     except (OSError, json.JSONDecodeError):
         return {}
     return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
+# The option space itself: engines, models and harnesses as choices, each
+# with a status and what was learned, the use cases and what they need, and
+# the experiments that would settle the open questions. Hand-maintained; the
+# dashboard joins measured rows onto its model x engine matrix but nothing in
+# it is a measurement.
+OPTIONS_PATH = Path(__file__).resolve().parents[2] / "options.json"
+
+
+def load_options(path: Path = OPTIONS_PATH) -> dict:
+    try:
+        with path.open() as fh:
+            data = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
 # Rows and quality entries written before results spanned machines carry no
 # `machine` field; everything then was measured on the M1 Max.
 LEGACY_MACHINE = "M1 Max 64 GB"

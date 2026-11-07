@@ -492,6 +492,50 @@ class ViewTests(SimpleTestCase):
         from .loader import load_new_mac
         self.assertEqual(load_new_mac(self.results_dir / "nope.json"), {})
 
+    # The catalog is hand-written, so the checks are on its shape: every
+    # matrix cell names a model and an engine that exist, every pick and
+    # experiment reference resolves, and every engine alias is unique.
+    def test_api_options_is_consistent(self):
+        data = self.client.get("/api/options/").json()
+        self.assertNotIn("_about", data)
+        engines = {e["id"] for e in data["engines"]}
+        models = {m["id"] for m in data["models"]}
+        harnesses = {h["id"] for h in data["harnesses"]}
+        experiments = {x["id"] for x in data["experiments"]}
+        problems = {p["id"] for p in data["current"]["problems"]}
+        use_cases = {u["id"] for u in data["use_cases"]}
+        statuses = {"current", "measured", "tried", "untested", "ruled-out", "shelved"}
+
+        for key, cell in data["matrix"].items():
+            model, engine = key.split("|")
+            self.assertIn(model, models, key)
+            self.assertIn(engine, engines, key)
+            self.assertIn(cell["status"], statuses | {"no"}, key)
+        for group in ("engines", "models", "harnesses"):
+            for item in data[group]:
+                self.assertIn(item["status"], statuses, item["id"])
+        aliases = [a for e in data["engines"] for a in e.get("aliases", [])]
+        self.assertEqual(len(aliases), len(set(aliases)))
+        self.assertFalse(set(aliases) & engines)
+        for uc in data["use_cases"]:
+            if uc["pick"]:
+                self.assertIn(uc["pick"]["engine"], engines, uc["id"])
+                self.assertIn(uc["pick"]["harness"], harnesses, uc["id"])
+                self.assertTrue(any(uc["pick"]["model"] in m["ids"] for m in data["models"]), uc["id"])
+        for problem in data["current"]["problems"]:
+            for x in problem["experiments"]:
+                self.assertIn(x, experiments, problem["id"])
+        for x in data["experiments"]:
+            self.assertIn(x["status"], {"proposed", "queued", "running", "done"}, x["id"])
+            for ref in x["addresses"]:
+                self.assertIn(ref, problems | use_cases, x["id"])
+        self.assertIn(data["current"]["engine"], engines)
+        self.assertTrue(any(data["current"]["model"] in m["ids"] for m in data["models"]))
+
+    def test_options_missing_file_is_empty(self):
+        from .loader import load_options
+        self.assertEqual(load_options(self.results_dir / "nope.json"), {})
+
     def test_api_meta_ok(self):
         response = self.client.get("/api/meta/")
         self.assertEqual(response.status_code, 200)

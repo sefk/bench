@@ -2,7 +2,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 
-from .loader import build_meta, load_new_mac, load_rows
+from .loader import build_meta, load_new_mac, load_options, load_rows
 
 
 def index(request):
@@ -16,6 +16,10 @@ def api_rows(request):
 
 def api_new_mac(request):
     return JsonResponse(load_new_mac())
+
+
+def api_options(request):
+    return JsonResponse(load_options())
 
 
 def api_meta(request):
