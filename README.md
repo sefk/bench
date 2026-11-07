@@ -1,13 +1,24 @@
 # Local LLM benchmarks
 
-Throughput benchmarks and other investigations of models running locally under
-[LM Studio][lms] and other engines on Apple Silicon, plus the config and
-tooling for the models this machine serves day to day.
+Throughput and quality benchmarks of models running locally on Apple Silicon
+under [LM Studio][lms], [MTPLX][mtplx], [DwarfStar (ds4)][ds4] and other
+engines, plus the config and tooling for the models this machine serves day
+to day.
+
+The repo is also the record of the option space: which engine, model and
+harness combinations exist, which have been tried, measured or ruled out,
+what each use case needs, and which experiments would settle the open
+questions. That catalog is [`options.json`][options], hand-maintained, and
+the dashboard's Configurations tab is its view, with the measured rows
+joined onto its model x engine matrix. When something is learned, it goes
+there (and in [REPORT.md][report] if it is a finding); when a run is
+planned, it is an entry in its `experiments` list.
 
 ## Hardware
 
-Mac Studio, Apple M1 Max — 10 CPU cores (8P/2E), 32 GPU cores, 64 GB unified
-memory, ~400 GB/s memory bandwidth.
+MacBook Pro, Apple M5 Max — 40 GPU cores, 128 GB unified memory, ~614 GB/s,
+since 2026-11-04. Before that a Mac Studio, Apple M1 Max — 32 GPU cores,
+64 GB, ~400 GB/s; its rows stay in `results/` under machine `M1 Max 64 GB`.
 
 ## Tooling
 
@@ -476,8 +487,8 @@ model mid-benchmark and cause exactly this. Check with `lms ps` and
 ## Results
 
 See [REPORT.md][report]. Raw per-run JSON is under `results/<date>/`.
-Candidate runs not yet made, with their cost and command shape, are in
-[next-experiments.md][next].
+Candidate runs not yet made, with their cost and command shape, are the
+`experiments` list in [`options.json`][options].
 
 ## Dashboard
 
@@ -512,8 +523,17 @@ receiver, so the server exits with "port already in use". Port 8000 is left
 alone because other local servers tend to sit there. Run
 `uv run manage.py test` to run its test suite.
 
-The page has six tabs, driven by the same filter sidebar (the last three use it only for today's measured models):
+The page has five tabs, driven by the same filter sidebar:
 
+0. **Configurations** — the landing view, from [`options.json`][options]:
+   the current stack and its known problems, the use cases with their needs
+   and picks, a model x engine matrix (cells with results show decode at a
+   4k prompt and composite quality from the measured rows; cells without
+   say untested, ruled out or not possible, with the reason), the engines
+   by operability (concurrency, observability, daemon), the harnesses, and
+   the experiment queue in priority order. `ds4mtp` rows land in the ds4
+   column with the mode noted and borrow the plain run's quality score for
+   the same build, since the join is per engine.
 1. **Quality vs speed** — the interactive version of `plot-quality-speed`: one
    point per variant (its most recent run), a speed measure at one prompt size
    on X, a quality score (composite, GSM8K, MMLU or LiveCodeBench) with its 95%
@@ -523,14 +543,13 @@ The page has six tabs, driven by the same filter sidebar (the last three use it 
    by variant, precision, quant, arch, version, runtime or date, plus a bar
    comparison at one size.
 3. **Detailed measures** — the sortable table of every row.
-4. **New Mac: candidates** — which models fit an M5 Max with 128 GB
-   ("Max-128") and an M5 Ultra with 256 GB ("Ultra-256"), with the published
-   speed figures behind each.
-5. **New Mac vs today** — SWE-bench Pro against decode or prefill speed:
-   today's models (our measured speed on this M1 Max) beside the candidates.
-6. **New Mac vs Claude** — the same chart with Claude's hosted speed and score.
+4. **Archive: the new Mac decision** — the three views built in October 2026
+   to choose the machine (which models fit a 128 GB M5 Max against a 96 or
+   256 GB Ultra, SWE-bench Pro against speed for today's models beside the
+   candidates, the same against Claude). Old `?tab=candidates` links land
+   here.
 
-The last three tabs are **speculative**: none of it was run here. They read
+The archive is **speculative**: none of it was run here. It reads
 `new-mac-evaluation.json`, never `results/`; every figure there carries its
 source, and each speed is marked `measured` (someone's run on that machine) or
 `estimate` (a third party's estimate, or derived from other figures). Estimates
@@ -590,5 +609,6 @@ mtime changes, so new runs show up on refresh without restarting the server.
 [facts]: model-facts.json
 [lcb]: https://livecodebench.github.io
 [lms]: https://lmstudio.ai
+[mtplx]: https://github.com/youssofal/MTPLX
+[options]: options.json
 [report]: REPORT.md
-[next]: next-experiments.md

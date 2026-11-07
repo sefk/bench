@@ -476,15 +476,15 @@ below what 750 items resolve.
   the LM Studio builds.
 - **Not measured yet:** the 16k re-run of the truncated code answers (the
   fair ds4-vs-MTPLX code score), whether MTPLX's output matches a plain run
-  of the same weights (its "exact" claim; `quality-bench` can check it on 27B,
-  where LM Studio is healthy), what raising `iogpu.wired_limit_mb` buys
-  at long context, and DeepSeek V4 Flash Q2 on ds4, the model DwarfStar
-  itself recommends for a 128 GB Mac (81 GiB, ~34 tok/s at 32K by its
-  numbers), on the same quality set. Each of these, with cost and
-  commands, is in [next-experiments.md][next].
+  of the same weights, what raising `iogpu.wired_limit_mb` buys at long
+  context, DeepSeek V4 Flash Q2 on ds4, and, above all of those, what any
+  engine does with two or more requests in flight: nothing here has
+  measured concurrency, and it is the problem the current setup has. The
+  queue, with cost and commands for each, is the `experiments` list in
+  [options.json][options], shown on the dashboard's Configurations tab.
 
 [mtplx]: https://github.com/youssofal/MTPLX
-[next]: next-experiments.md
+[options]: options.json
 
 ## Methodology notes
 
