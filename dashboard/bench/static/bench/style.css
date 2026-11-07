@@ -349,3 +349,95 @@ td.text .why {
 }
 .col-picker > span { font-weight: 600; }
 .col-picker label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+
+/* ---- configurations tab ---------------------------------------------- */
+
+.current-stack {
+    font-size: 13px;
+    padding: 8px 10px;
+    border-left: 3px solid #16a34a;
+    background: var(--panel-bg);
+    margin-bottom: 10px;
+}
+.current-stack .since { color: var(--muted); margin-left: 6px; }
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    background: var(--panel-bg);
+}
+.card.problem { border-left: 3px solid var(--warn-border); }
+.card h3 { margin: 0 0 4px; font-size: 13px; }
+.card h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.card p { margin: 2px 0; }
+.card ul { margin: 2px 0; padding-left: 18px; }
+.card li { margin: 1px 0; }
+.card .refs { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.muted { color: var(--muted); }
+.pick { margin: 2px 0; }
+.pick.none { color: var(--muted); font-style: italic; }
+.sub { margin-top: 2px; font-size: 11px; }
+.next { margin-top: 4px; color: var(--accent); }
+.next::before { content: "next: "; color: var(--muted); }
+.ref {
+    display: inline-block;
+    padding: 0 5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+/* status badges: one vocabulary for engines, models, harnesses and cells */
+.st {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    vertical-align: middle;
+}
+.st-current { background: #16a34a; }
+.st-measured { background: #2563eb; }
+.st-tried { background: #d97706; }
+.st-untested { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.st-ruled-out { background: #dc2626; }
+.st-shelved { background: #6b7280; }
+.st-no { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
+.st-proposed { background: #7c3aed; }
+.st-queued { background: #0891b2; }
+.st-running { background: #d97706; }
+.st-done { background: #6b7280; }
+
+/* the model x engine matrix */
+#cfgMatrix td.text, #cfgMatrix th.text { white-space: normal; vertical-align: top; min-width: 110px; }
+#cfgMatrix .name-col { min-width: 170px; border-right: 1px solid var(--border); }
+#cfgMatrix .cell .m { margin-top: 3px; white-space: nowrap; }
+#cfgMatrix .cell .q { color: var(--muted); }
+#cfgMatrix .cell-current { background: rgba(22, 163, 74, 0.10); }
+#cfgMatrix .cell-no { color: var(--muted); }
+#cfgMatrix .cell-no .why, #cfgMatrix .cell-untested .why { font-style: italic; }
+#cfgMatrix .why { margin-top: 3px; }
+
+/* catalog tables: prose cells, so they wrap */
+table.catalog td.text, table.catalog th.text { white-space: normal; vertical-align: top; }
+table.catalog { width: 100%; }
+table.catalog td.wide { min-width: 150px; }
+table.catalog td.name-col { min-width: 140px; }
+table.catalog details { margin-top: 4px; }
+table.catalog summary { cursor: pointer; color: var(--accent); font-size: 11px; }
+table.catalog tr.exp-done { opacity: 0.6; }
+
+.tab.tab-archive { margin-left: auto; font-style: italic; }
+h2.archive-section { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border); }

@@ -8,7 +8,10 @@
         "machine", "engine", "temp", "version", "arch", "quant", "precision", "runtime", "date",
     ];
     const SIZE_ORDER = ["short", "1000tok", "4000tok", "16000tok"];
-    const TABS = ["quality", "speed", "table", "candidates", "vstoday", "vsclaude"];
+    const TABS = ["config", "quality", "speed", "table", "archive"];
+    // The three New Mac tabs became sections of one archive tab once the
+    // machine was chosen; old links still land there.
+    const LEGACY_TABS = { candidates: "archive", vstoday: "archive", vsclaude: "archive" };
     // The "Today" machine on the New Mac tabs. Now that results come from the
     // new machine too, only the old one's rows belong in that column.
     const TODAY_MACHINE = "M1 Max 64 GB";
@@ -55,7 +58,7 @@
     // Everything a viewer can select, with its default. All of it round-trips
     // through the URL, so any view can be bookmarked or linked.
     const VIEW_DEFAULTS = {
-        tab: "quality",
+        tab: "config",
         // quality tab
         qSize: "4000tok",
         qSpeed: "gen_tps",
@@ -135,6 +138,7 @@
         state.logY = params.get("logY") === "1";
         if (params.get("sort")) state.sortKey = params.get("sort");
         state.sortAsc = params.get("desc") !== "1";
+        if (LEGACY_TABS[state.tab]) state.tab = LEGACY_TABS[state.tab];
         if (!TABS.includes(state.tab)) state.tab = VIEW_DEFAULTS.tab;
         if (!TABLE_COLUMNS.includes(state.sortKey)) state.sortKey = VIEW_DEFAULTS.sortKey;
 
@@ -180,14 +184,16 @@
     // ---- data load -------------------------------------------------------
 
     async function loadData() {
-        const [metaResp, rowsResp, newMacResp] = await Promise.all([
+        const [metaResp, rowsResp, newMacResp, optionsResp] = await Promise.all([
             fetch("/api/meta/"),
             fetch("/api/rows/"),
             fetch("/api/new-mac/"),
+            fetch("/api/options/"),
         ]);
         state.meta = await metaResp.json();
         state.rows = (await rowsResp.json()).rows;
         state.newMac = await newMacResp.json();
+        state.options = await optionsResp.json();
         readStateFromURL();
     }
 
@@ -1297,6 +1303,207 @@
         });
     }
 
+    // ---- configurations tab -------------------------------------------------
+    //
+    // The option space from options.json: engines, models and harnesses as
+    // choices with a status each, the use cases, the experiment queue. The
+    // one place measured rows meet the catalog is the model x engine matrix,
+    // where a cell with results shows them and a cell without shows what the
+    // catalog says about that combination.
+
+    const STATUS_LABELS = {
+        current: "current", measured: "measured", tried: "tried", untested: "untested",
+        "ruled-out": "ruled out", shelved: "shelved", no: "not possible",
+    };
+    const EXPERIMENT_STATUS = { proposed: "proposed", queued: "queued", running: "running", done: "done" };
+    const MATRIX_SIZE = "4000tok";
+
+    function options() {
+        return state.options && state.options.engines ? state.options : null;
+    }
+
+    function badge(status, labels = STATUS_LABELS) {
+        return `<span class="st st-${status}">${escapeHtml(labels[status] || status)}</span>`;
+    }
+
+    function list(items) {
+        return items && items.length ? `<ul>${items.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : "";
+    }
+
+    function para(text) {
+        return text ? `<p>${escapeHtml(text)}</p>` : "";
+    }
+
+    function experimentTitle(id) {
+        const x = (options().experiments || []).find((e) => e.id === id);
+        return x ? x.title : id;
+    }
+
+    // Which catalog engine a row belongs to: `ds4mtp` is ds4 with --mtp, so
+    // its rows land in the ds4 column with the mode noted.
+    function engineFor(rowEngine) {
+        for (const e of options().engines) {
+            if (e.id === rowEngine || (e.aliases || []).includes(rowEngine)) return e;
+        }
+        return null;
+    }
+
+    function pickLine(pick) {
+        if (!pick) return `<div class="pick none">no pick yet</div>`;
+        const model = pick.model.split("/").pop();
+        return `<div class="pick"><code>${escapeHtml(model)}</code> on <code>${escapeHtml(pick.engine)}</code> ` +
+            `via <code>${escapeHtml(pick.harness)}</code></div>`;
+    }
+
+    function renderCurrent(opts) {
+        const cur = opts.current;
+        const problems = (cur.problems || []).map((p) =>
+            `<div class="card problem"><h3>${escapeHtml(p.title)}</h3>${para(p.detail)}` +
+            `<div class="refs">Experiments: ${p.experiments.map((x) =>
+                `<a href="#exp-${x}">${escapeHtml(experimentTitle(x))}</a>`).join("; ")}</div></div>`).join("");
+        document.getElementById("cfgCurrent").innerHTML =
+            `<div class="current-stack"><span class="st st-current">current</span> ${escapeHtml(cur.summary)} ` +
+            `<span class="since">since ${escapeHtml(cur.since)} on ${escapeHtml(opts.machine.name)}</span></div>` +
+            `<div class="cards">${problems}</div>`;
+    }
+
+    function renderUseCases(opts) {
+        document.getElementById("cfgUseCases").innerHTML = opts.use_cases.map((uc) =>
+            `<div class="card"><h3>${escapeHtml(uc.title)}</h3>` +
+            `<p class="muted">${escapeHtml(uc.examples)}</p>` +
+            `<h4>Needs</h4>${list(uc.needs)}` +
+            `<h4>Pick</h4>${pickLine(uc.pick)}${para(uc.why)}` +
+            `<h4>Open</h4>${list(uc.open)}</div>`).join("");
+    }
+
+    // The most recent run per build in a cell, preferring the current machine
+    // and the matrix prompt size; older machines are tagged.
+    function cellMeasurements(rows, model, engine) {
+        const mine = rows.filter((r) => model.ids.includes(r.model) && engineFor(r.engine) === engine);
+        if (!mine.length) return [];
+        const machine = options().machine.id;
+        const onCurrent = mine.filter((r) => r.machine === machine);
+        const pool = onCurrent.length ? onCurrent : mine;
+        const sized = pool.filter((r) => r.size === MATRIX_SIZE);
+        const out = [];
+        for (const row of latestPerVariant(sized.length ? sized : pool)) {
+            // Quality joins per (model, machine, engine); a --mtp row has none
+            // of its own, so borrow the plain engine's for the same build.
+            const scored = row.quality_pct !== undefined ? row
+                : mine.find((r) => r.model === row.model && r.machine === row.machine && r.quality_pct !== undefined);
+            out.push({
+                quant: row.quant,
+                mode: row.engine !== engine.id ? row.engine.replace(engine.id, "") : "",
+                decode: row.gen_tps,
+                size: row.size,
+                quality: scored ? scored.quality_pct : null,
+                qualityNote: scored ? modeNote(scored) : "",
+                code: scored ? (scored.quality_code_16k ?? scored.quality_code) : null,
+                codeBudget: scored && scored.quality_code_16k !== undefined ? "16k" : "4k",
+                machine: row.machine === machine ? "" : row.machine,
+                date: row.date,
+            });
+        }
+        return out.sort((a, b) => (b.decode || 0) - (a.decode || 0));
+    }
+
+    function renderMatrix(opts, rows) {
+        const table = document.getElementById("cfgMatrix");
+        const engines = opts.engines;
+        table.querySelector("thead tr").innerHTML =
+            `<th class="text">Model</th>` + engines.map((e) =>
+                `<th class="text">${escapeHtml(e.name.replace(/ \(.*\)$/, ""))}<div class="sub">${badge(e.status)}</div></th>`).join("");
+        const cur = opts.current;
+        table.querySelector("tbody").innerHTML = opts.models.map((m) => {
+            const cells = engines.map((e) => {
+                const measured = cellMeasurements(rows, m, e);
+                const isCurrent = e.id === cur.engine && m.ids.includes(cur.model);
+                const override = opts.matrix[`${m.id}|${e.id}`];
+                if (measured.length) {
+                    const lines = measured.map((x) => {
+                        const q = isNum(x.quality) ? ` <span class="q">${x.quality.toFixed(1)}%${escapeHtml(x.qualityNote)}</span>` : "";
+                        const c = isNum(x.code) ? ` <span class="q">code ${x.code.toFixed(0)}% @${x.codeBudget}</span>` : "";
+                        const tag = x.machine ? ` <span class="muted">${escapeHtml(x.machine)}</span>` : "";
+                        const size = x.size !== MATRIX_SIZE ? ` <span class="muted">@${escapeHtml(x.size)}</span>` : "";
+                        return `<div class="m"><code>${escapeHtml(x.quant)}${escapeHtml(x.mode ? " --" + x.mode : "")}</code> ` +
+                            `<b>${isNum(x.decode) ? Math.round(x.decode) : "–"}</b> tok/s${size}${q}${c}${tag}</div>`;
+                    }).join("");
+                    const note = override && override.note ? `<div class="why">${escapeHtml(override.note)}</div>` : "";
+                    const status = isCurrent ? "current" : (override && override.status === "ruled-out" ? "ruled-out" : "measured");
+                    return `<td class="text cell cell-${status}">${badge(status)}${lines}${note}</td>`;
+                }
+                const status = override ? override.status : "untested";
+                const note = override && override.note ? `<div class="why">${escapeHtml(override.note)}</div>` : "";
+                return `<td class="text cell cell-${status}">${badge(status)}${note}</td>`;
+            }).join("");
+            return `<tr><td class="text name-col">${escapeHtml(m.name)}<div class="sub">${badge(m.status)}` +
+                `${m.footprint ? ` <span class="muted">${escapeHtml(m.footprint)}</span>` : ""}</div></td>${cells}</tr>`;
+        }).join("");
+    }
+
+    function catalogTable(tableId, columns, items, rowClass = () => "") {
+        const table = document.getElementById(tableId);
+        table.querySelector("thead tr").innerHTML = columns.map((c) => `<th class="text">${escapeHtml(c.label)}</th>`).join("");
+        table.querySelector("tbody").innerHTML = items.map((item) =>
+            `<tr class="${rowClass(item)}">${columns.map((c) => `<td class="text ${c.cls || ""}">${c.html(item)}</td>`).join("")}</tr>`).join("");
+    }
+
+    function nameCell(item) {
+        return `<b>${escapeHtml(item.name)}</b><div class="sub">${badge(item.status)}</div>` +
+            (item.url ? `<div class="sub"><a href="${escapeHtml(item.url)}">source</a></div>` : "");
+    }
+
+    function renderEngines(opts) {
+        catalogTable("cfgEngines", [
+            { label: "Engine", html: nameCell, cls: "name-col" },
+            { label: "Version / port", html: (e) => `${escapeHtml(e.version)}${e.port ? `<div class="muted">port ${escapeHtml(e.port)}</div>` : ""}` },
+            { label: "Weights · APIs", html: (e) => `${escapeHtml(e.weights)}<div class="muted">${escapeHtml(e.apis)}</div>`, cls: "wide" },
+            { label: "Concurrency", html: (e) => escapeHtml(e.concurrency), cls: "wide" },
+            { label: "Observability · daemon", html: (e) => `${escapeHtml(e.observability)}<div class="muted">${escapeHtml(e.daemon)}</div>`, cls: "wide" },
+            { label: "Reasoning off", html: (e) => escapeHtml(e.reasoning_off) },
+            { label: "Learned", html: (e) => escapeHtml(e.learned), cls: "wide" },
+            { label: "Pain · next", html: (e) => `${escapeHtml(e.pain)}${e.next ? `<div class="next">${escapeHtml(e.next)}</div>` : ""}`, cls: "wide" },
+        ], opts.engines);
+    }
+
+    function renderHarnesses(opts) {
+        catalogTable("cfgHarnesses", [
+            { label: "Harness", html: nameCell, cls: "name-col" },
+            { label: "Used by", html: (h) => escapeHtml(h.used_by) },
+            { label: "Points at", html: (h) => escapeHtml(h.points_at), cls: "wide" },
+            { label: "Learned", html: (h) => escapeHtml(h.learned), cls: "wide" },
+            { label: "Next", html: (h) => `<div class="next">${escapeHtml(h.next)}</div>`, cls: "wide" },
+        ], opts.harnesses);
+    }
+
+    function renderExperiments(opts) {
+        const refs = (ids) => ids.map((id) => `<span class="ref">${escapeHtml(id)}</span>`).join(" ");
+        const items = opts.experiments.slice().sort((a, b) => a.priority - b.priority);
+        catalogTable("cfgExperiments", [
+            { label: "#", html: (x) => `<a id="exp-${escapeHtml(x.id)}"></a>${x.priority}` },
+            { label: "Experiment", html: (x) => `<b>${escapeHtml(x.title)}</b><div class="sub">${badge(x.status, EXPERIMENT_STATUS)}</div>` +
+                `<div class="sub">${refs(x.addresses)}</div>`, cls: "name-col" },
+            { label: "Question", html: (x) => escapeHtml(x.question), cls: "wide" },
+            { label: "Cost · how", html: (x) => `${escapeHtml(x.cost)}<details><summary>how</summary>${escapeHtml(x.how)}</details>`, cls: "wide" },
+            { label: "Expected, and what it would change", html: (x) => escapeHtml(x.expected), cls: "wide" },
+        ], items, (x) => `exp-${x.status}`);
+    }
+
+    function renderConfigTab(rows) {
+        const opts = options();
+        if (!opts) {
+            document.getElementById("cfgCurrent").innerHTML =
+                `<p class="speculative-banner">options.json is missing or unreadable; nothing to show here.</p>`;
+            return;
+        }
+        renderCurrent(opts);
+        renderUseCases(opts);
+        renderMatrix(opts, rows);
+        renderEngines(opts);
+        renderHarnesses(opts);
+        renderExperiments(opts);
+    }
+
     // ---- top-level render -------------------------------------------------
 
     // Only the visible tab is drawn: Chart.js sizes a chart from its container,
@@ -1306,14 +1513,14 @@
     function renderAll(push = true) {
         showActiveTab();
         const rows = filteredRows();
-        if (state.tab === "quality") {
+        if (state.tab === "config") {
+            renderConfigTab(rows);
+        } else if (state.tab === "quality") {
             renderQualityChart(rows);
-        } else if (state.tab === "candidates") {
+        } else if (state.tab === "archive") {
             renderCandidatesTab();
-        } else if (state.tab === "vstoday") {
             renderTodayChart(rows);
             renderPublishedChart(rows);
-        } else if (state.tab === "vsclaude") {
             renderClaudeChart();
         } else if (state.tab === "speed") {
             renderMainChart(rows);

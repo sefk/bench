@@ -11,20 +11,57 @@
             title="Show or hide the filter pane">&#9776; Filters</button>
     <div>
         <h1>Local LLM Benchmark Dashboard</h1>
-        <p>Exploring results under <code>results/&lt;date&gt;/*.json</code></p>
+        <p>The option space for running models on this Mac: what has been tried, measured and ruled out, and what
+            to try next. Catalog in <code>options.json</code>, measurements under <code>results/&lt;date&gt;/*.json</code>.</p>
     </div>
 </header>
 <div class="layout">
     <aside id="filters"></aside>
     <main>
         <nav class="tab-bar" role="tablist">
+            <button class="tab" data-tab="config" role="tab">Configurations</button>
             <button class="tab" data-tab="quality" role="tab">Quality vs speed</button>
             <button class="tab" data-tab="speed" role="tab">Speed by dimension</button>
             <button class="tab" data-tab="table" role="tab">Detailed measures</button>
-            <button class="tab" data-tab="candidates" role="tab">New Mac: candidates</button>
-            <button class="tab" data-tab="vstoday" role="tab">New Mac vs today</button>
-            <button class="tab" data-tab="vsclaude" role="tab">New Mac vs Claude</button>
+            <button class="tab tab-archive" data-tab="archive" role="tab">Archive: the new Mac decision</button>
         </nav>
+
+        <section class="tab-content" id="tab-config" hidden>
+            <div id="cfgCurrent"></div>
+
+            <h2>Use cases</h2>
+            <div class="cards" id="cfgUseCases"></div>
+
+            <h2>Model &times; engine</h2>
+            <p class="hint">Each cell is one combination. Measured cells show, per build, decode tok/s at a 4,000-token
+                prompt and the composite quality score (GSM8K+MMLU, 750 items) from the most recent run under the
+                current filters; the filter pane applies here. Everything else is what the catalog says about the
+                combination: untested, ruled out, or not possible. The highlighted cell is the daily driver.</p>
+            <div class="table-wrap tall-table">
+                <table id="cfgMatrix"><thead><tr></tr></thead><tbody></tbody></table>
+            </div>
+
+            <h2>Engines</h2>
+            <p class="hint">What each server is like to run, not how fast it is: the speed tabs answer that. Concurrency
+                and observability are the two columns the current problems turn on.</p>
+            <div class="table-wrap tall-table">
+                <table id="cfgEngines" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
+            </div>
+
+            <h2>Harnesses</h2>
+            <p class="hint">What sits between a person or a program and the engine. No benchmark attaches to these;
+                the notes are from use.</p>
+            <div class="table-wrap tall-table">
+                <table id="cfgHarnesses" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
+            </div>
+
+            <h2>Experiments</h2>
+            <p class="hint">In priority order. Each says what question it answers, which problem or use case that
+                serves, what it costs and what result would change a decision.</p>
+            <div class="table-wrap tall-table">
+                <table id="cfgExperiments" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
+            </div>
+        </section>
 
         <section class="tab-content" id="tab-quality" hidden>
             <div class="controls">
@@ -97,10 +134,12 @@
             </div>
         </section>
 
-        <section class="tab-content" id="tab-candidates" hidden>
-            <p class="speculative-banner">Speculative. Nothing on the three New Mac tabs was run here: every figure is
-                published or estimated by someone else, and estimates are labelled as such.</p>
-            <h2>What fits</h2>
+        <section class="tab-content" id="tab-archive" hidden>
+            <p class="speculative-banner">Archive. These three views were built in October 2026 to choose the new Mac;
+                the M5 Max with 128 GB was chosen and arrived 2026-11-04. Nothing here was run here: every candidate
+                figure is published or estimated by someone else, and estimates are labelled as such. "Today" means
+                the M1 Max.</p>
+            <h2 class="archive-section">Candidates: what fits</h2>
             <div class="col-picker" data-table="fitTable"></div>
             <div class="table-wrap tall-table">
                 <table id="fitTable">
@@ -124,11 +163,10 @@
                     <tbody></tbody>
                 </table>
             </div>
-        </section>
 
-        <section class="tab-content" id="tab-vstoday" hidden>
-            <p class="speculative-banner">Speculative. Today's models are measured on this M1 Max; the candidates are
-                published or estimated figures for machines we do not own. Quality is SWE-bench Pro for both.</p>
+            <h2 class="archive-section">Candidates vs today</h2>
+            <p class="hint">Today's models as measured on the M1 Max; candidates as published or estimated for machines
+                not owned at the time. Quality is SWE-bench Pro for both.</p>
             <div class="controls">
                 <div class="control">
                     <label for="tSpeed">Speed measure</label>
@@ -144,11 +182,9 @@
             <h2>Measured here vs published for Qwen3.8-Flash-Next</h2>
             <div class="chart-wrap"><canvas id="publishedChart"></canvas></div>
             <ul class="hint" id="publishedNotes"></ul>
-        </section>
 
-        <section class="tab-content" id="tab-vsclaude" hidden>
-            <p class="speculative-banner">Speculative. Claude figures are hosted-API numbers from other people's runs;
-                candidate figures are published or estimated for machines we do not own.</p>
+            <h2 class="archive-section">Candidates vs Claude</h2>
+            <p class="hint">Claude figures are hosted-API numbers from other people's runs.</p>
             <div class="controls">
                 <div class="control">
                     <label for="cSpeed">Speed measure</label>

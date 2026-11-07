@@ -3,6 +3,7 @@
   "updated": "2026-11-07",
 
   "machine": {
+    "id": "M5 Max 128 GB",
     "name": "MacBook Pro M5 Max, 40-core GPU, 128 GB",
     "since": "2026-11-04",
     "notes": "~614 GB/s. The M1 Max 64 GB (Mac Studio) is the previous machine; its rows stay in results/ as machine 'M1 Max 64 GB'. iogpu.wired_limit_mb is at the default (about 75% of RAM); every result row records it."
