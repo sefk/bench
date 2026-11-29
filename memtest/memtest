@@ -1,0 +1,54 @@
+#!/bin/bash
+# Front door for the memory stress test.  ./memtest {build|info|selftest|run|report|evidence}
+set -eu
+cd "$(dirname "$0")"
+
+usage() {
+  cat <<'EOF'
+./memtest build                     compile the tool (needs only Xcode's swiftc)
+./memtest info                      this Mac, GPU memory limit, planned size, sudo hint if needed
+./memtest selftest                  plant bit flips in a small region and prove the checker finds them
+./memtest run [memstress options] [--mirror user@host:dir]
+                                    the real test; e.g.  ./memtest run --hours 4
+                                    --mirror copies logs/ to another computer every 15 s (needs ssh keys)
+./memtest report [logs...]          summarize logs and look for panic files
+./memtest evidence                  bundle logs + panic files + system info into evidence/ for Apple
+EOF
+}
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  build)
+    mkdir -p build logs
+    swiftc -O -Ounchecked -swift-version 5 -o build/memstress memstress.swift -framework Metal
+    echo "built build/memstress" ;;
+  info|selftest)
+    [ -x build/memstress ] || ./memtest build
+    exec ./build/memstress "$cmd" "$@" ;;
+  run)
+    [ -x build/memstress ] || ./memtest build
+    mirror=""; args=()
+    while [ $# -gt 0 ]; do
+      if [ "$1" = "--mirror" ]; then mirror="$2"; shift 2; else args+=("$1"); shift; fi
+    done
+    if [ -n "$mirror" ]; then
+      ( while true; do rsync -a logs/ "$mirror" >/dev/null 2>&1 || true; sleep 15; done ) &
+      mpid=$!
+      trap 'kill $mpid 2>/dev/null; rsync -a logs/ "$mirror" >/dev/null 2>&1 || true' EXIT
+      echo "mirroring logs/ to $mirror every 15 s"
+    fi
+    ./build/memstress run --log-dir logs ${args[@]+"${args[@]}"} ;;
+  report)
+    exec ./report.py "$@" ;;
+  evidence)
+    stamp=$(date +%Y%m%d-%H%M%S); dir="evidence/$stamp"; mkdir -p "$dir/panic"
+    cp logs/*.jsonl "$dir/" 2>/dev/null || true
+    for f in /Library/Logs/DiagnosticReports/*; do
+      case "$(basename "$f" | tr A-Z a-z)" in *.panic|kernel*|*panic*) cp "$f" "$dir/panic/" 2>/dev/null || true ;; esac
+    done
+    ./report.py > "$dir/report.txt" 2>&1 || true
+    { sw_vers; echo; system_profiler SPHardwareDataType; echo; sysctl hw.model hw.memsize iogpu.wired_limit_mb kern.boottime; sysctl vm | grep -i -E 'ecc|retired' || echo "no ecc/retired sysctls"; } > "$dir/system.txt" 2>&1
+    tar -czf "evidence/memtest-evidence-$stamp.tar.gz" -C evidence "$stamp"
+    echo "bundle: $PWD/evidence/memtest-evidence-$stamp.tar.gz  (panic files copied: $(ls "$dir/panic" | wc -l | tr -d ' '))" ;;
+  *) usage ;;
+esac
