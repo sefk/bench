@@ -3,16 +3,24 @@
 Measured 2026-08-19, Mac Studio M1 Max, 64 GB. Model under test:
 `qwen/qwen3.8-27b` MLX 4-bit, 14.98 GiB of weights.
 
+> **Correction (2026-12-04).** The disk read speeds first reported here
+> (internal 6.60 GB/s, `ext1` 3.46 GB/s) were inflated by the page cache. They
+> are struck out below; see [Correction](#correction-2026-12-04) at the end.
+> The load-time and inference measurements are unaffected (they flushed the
+> cache properly), but the explanation of the cold-load gap is revised.
+
 ## Disks
 
 | | Device | Sequential read (cache bypassed) |
 |---|---|---|
-| Internal | Apple SSD AP1024R (NVMe) | **6.60 GB/s** |
-| `ext1` | USB SSD, APFS, 1.8 TB | **3.46 GB/s** |
+| Internal | Apple SSD AP1024R (NVMe) | ~~6.60 GB/s~~ (not re-measured) |
+| `ext1` | Crucial X9 (CT2000X9SSD9), USB 10 Gb/s, APFS, 1.8 TB | ~~3.46 GB/s~~ **0.30–0.44 GB/s** (2026-12-04, M5 Ultra) |
 
-Read throughput measured with `F_NOCACHE` (`fcntl` 48) so the macOS unified
-buffer cache is out of the path — a second cached read of a model file returns
-at memory speed and measures nothing. Median of 3 × 8 GiB.
+The original method read one file three times with `F_NOCACHE` (`fcntl` 48)
+and took the median. That does not keep the cache out of the path: `F_NOCACHE`
+only stops a read from adding pages to the unified buffer cache, and pages
+already there are still served from memory. 3.46 GB/s is not even possible on
+`ext1`'s 10 Gb/s link, which tops out near 1.1 GB/s.
 
 ## Cold model load
 
@@ -43,15 +51,17 @@ external disk is nominally *ahead* on three of four rows, which is noise, not a
 speedup. Weights live in unified memory once loaded; the disk they came from
 stops mattering the moment the load finishes.
 
-**Only cold load pays, and less than the disk gap suggests.** 18.4 s → 24 s,
-+5.6 s, 1.3×. The disk is 1.9× slower but the load is only 1.3× slower, because
-loading is not disk-bound: internal cold load (18.4 s) and internal *warm* load
-(18.1 s) are within 0.3 s of each other, so on the internal SSD the read is ~2%
-of the 18 s. The other ~16 s is MLX weight setup and GPU upload, which no
-storage change touches. At 6.6 GB/s the 15 GB streams in 2.3 s; at 3.46 GB/s it
-takes 4.3 s. That ~2 s predicted delta is the right order for the 5.6 s
-measured — the remainder is USB per-I/O latency the sequential number doesn't
-capture.
+**Only cold load pays.** 18.4 s → 24 s, +5.6 s, 1.3×. Loading from the
+internal SSD is not disk-bound: internal cold load (18.4 s) and internal *warm*
+load (18.1 s) are within 0.3 s of each other. Most of the 18 s is MLX weight
+setup and GPU upload, which no storage change touches.
+
+~~At 6.6 GB/s the 15 GB streams in 2.3 s; at 3.46 GB/s it takes 4.3 s.~~ Those
+rates were cache-inflated (see the correction). At `ext1`'s real ceiling of
+about 1.1 GB/s, reading 15 GB takes at least 14 s, yet the cold load cost only
+5.6 s more than internal. So either loading overlaps the read with setup, or
+the flush left part of the file cached. One cold load per disk can't tell
+which.
 
 Moving the model library to `ext1` costs about six seconds per cold load, once
 per model per session (LM Studio's TTL keeps models resident for an hour), and
@@ -75,10 +85,31 @@ real and survives; it buys that with roughly half the decode rate.
   (chat completions against `qwen/qwen3.6-27b`, plus `nomic-embed` embedding
   requests). Timed runs were taken with only the model under test resident,
   but GPU contention cannot be fully excluded.
-- Single cold-load measurement per location, not a median. The 5.6 s delta is
-  larger than the ~2 s the throughput numbers predict; more trials would tell
-  whether that is USB latency or run-to-run variance.
-- `ext1` is USB-attached but fast (3.46 GB/s, so an NVMe enclosure on a
-  high-speed port). A cheaper USB 3.0 enclosure at ~0.4 GB/s would read the
-  15 GB in ~37 s and the conclusion about cold-load cost would change
-  substantially. Inference would still be unaffected.
+- Single cold-load measurement per location, not a median.
+- ~~`ext1` is USB-attached but fast (3.46 GB/s, so an NVMe enclosure on a
+  high-speed port).~~ `ext1` is a 10 Gb/s USB drive, and on the M5 Ultra it
+  reads at 0.30–0.44 GB/s. At that rate the read alone for 15 GB is 35–50 s,
+  so a cold load from `ext1` today costs far more than the six seconds measured
+  on the M1 Max. Inference is still unaffected.
+
+## Correction (2026-12-04)
+
+Re-measured on the Mac Studio M5 Ultra (256 GB) with the fixed
+[`diskread.py`](diskread.py). It now writes a fresh 8 GiB file per trial with
+`F_NOCACHE` set (so none of it enters the cache), reads it once, and deletes
+it. When given existing files, it refuses to read any of them twice.
+
+| Disk | Link | Trials (GB/s) | Median |
+|---|---|---|---|
+| Internal (M5 Ultra) | NVMe | 9.47, 9.56, 9.52 | **9.52 GB/s** |
+| `ext1`, Crucial X9 CT2000X9SSD9 | USB 10 Gb/s | 0.38, 0.30, 0.44 | **0.38 GB/s** |
+
+Single cold reads of existing model files agreed: internal 9.88 GB/s, `ext1`
+0.40 and 0.59 GB/s.
+
+Re-reading the same file with the old method showed the bug directly: `ext1`
+went 0.50 → 1.88 → 4.84 GB/s over three trials, and the internal disk reached
+15.8 GB/s. The old median of three was mostly cache.
+
+`ext1` measures below its ~1 GB/s rating on this machine. That may be the port
+or the drive's own controller; it hasn't been looked into.

@@ -277,8 +277,10 @@ so the practical advice is identical whether or not you care about watts.
 
 ### Disk location is a non-issue
 
-Measured 2026-08-19, `qwen3.8-27b` MLX 4-bit (14.98 GiB), internal NVMe
-(6.60 GB/s) vs a USB SSD (3.46 GB/s):
+Measured 2026-08-19, `qwen3.8-27b` MLX 4-bit (14.98 GiB), internal NVMe vs a
+USB SSD (`ext1`). The disk speeds first reported here, 6.60 and 3.46 GB/s, were
+cache-inflated. Re-measured 2026-12-04 on the M5 Ultra: internal 9.5 GB/s,
+`ext1` 0.38 GB/s (a 10 Gb/s USB drive). See `results/2026-08-19/external-disk.md`.
 
 | Location | Cold load | Decode | Prefill | TTFT |
 |---|---|---|---|---|
@@ -289,8 +291,10 @@ Once loaded the disk is irrelevant — weights live in unified memory and every
 inference metric is identical within noise. Cold load is 1.3× slower, not the
 1.9× the raw disk gap suggests, because loading is mostly MLX setup and GPU
 upload rather than I/O: internal cold (18.4 s) and internal *warm* (18.1 s)
-differ by 0.3 s, so the read is ~2% of the total. Practical cost: **~6 s per
-cold load, once per model per session.**
+differ by 0.3 s, so the read is ~2% of the total. Practical cost on the M1 Max:
+**~6 s per cold load, once per model per session.** At `ext1`'s real
+0.38 GB/s on the M5 Ultra, the read alone for 15 GB is about 40 s, so that
+figure no longer holds there.
 
 ## Practical takeaways
 
@@ -630,13 +634,12 @@ MLX — not a property of Qwen3.8 itself.
 ### 2026-08-19 — Internal vs external (USB) disk for model storage
 
 Measured cold/warm load time and inference throughput for `qwen/qwen3.8-27b`
-MLX 4-bit from internal NVMe vs a USB-attached SSD (`ext1`, 3.46 GB/s
-sequential). Raw data and full write-up in `results/2026-08-19/external-disk.md`.
+MLX 4-bit from internal NVMe vs a USB-attached SSD (`ext1`; the 3.46 GB/s
+first reported was cache-inflated, see the 2026-12-04 correction). Raw data and full write-up in `results/2026-08-19/external-disk.md`.
 
 Learned two things: (1) disk location is irrelevant to inference once a model
-is loaded, and costs only ~6 s extra on cold load with this disk (sub-linear
-vs the 1.9× raw throughput gap, because loading is mostly MLX setup/GPU
-upload, not I/O); (2) as a side effect of using an MLX build of 3.8-27b for
+is loaded, and costs only ~6 s extra on cold load with this disk on the M1 Max
+(loading there is mostly MLX setup/GPU upload, not I/O); (2) as a side effect of using an MLX build of 3.8-27b for
 this test, resolved the 2026-08-14 addendum's apparent decode regression —
 it was the GGUF runtime, not the model.
 
