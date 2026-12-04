@@ -102,7 +102,12 @@ per model rather than once per prompt size. A model that never settles is
 reported with a warning instead of a quiet number.
 
 `run-matrix.sh` sweeps every variant, one invocation each so a late failure
-does not cost earlier results.
+does not cost earlier results. It loads each one with a 32,768-token context
+first (`CONTEXT_LENGTH`; empty keeps the on-demand load): a model LM Studio
+loads on demand gets 8,192 tokens, and the 16k row's prompt is then rejected
+rather than truncated. `lmstudio-bench --context-length N` does the same for a
+single model, through LM Studio's REST load endpoint, because `lms load`
+cannot address a variant such as `@8bit`.
 
 **LM Studio does not error on a variant it cannot resolve.** Ask for
 `qwen/qwen3.8-27b@q4_k_m` after that GGUF build has been deleted and it answers

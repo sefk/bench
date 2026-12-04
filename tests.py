@@ -350,6 +350,38 @@ class LmsEngineTests(unittest.TestCase):
         self.assertEqual(bench.engine_name("mtplx", None), "mtplx")
 
 
+class PreloadTests(unittest.TestCase):
+    """preload asks LM Studio's REST endpoint for the exact variant, since
+    `lms load` cannot address one, and refuses if another build ends up resident."""
+
+    def setUp(self):
+        self.saved = {k: getattr(bench, k) for k in ("unload_all", "http_json", "lms", "subprocess")}
+        bench.unload_all = lambda *a, **k: None
+        self.posted = []
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(bench, k, v)
+
+    def resident(self, variant, context):
+        ps = json.dumps([{"modelKey": variant.split("@")[0], "identifier": variant.split("@")[0],
+                          "selectedVariant": variant, "contextLength": context}])
+        bench.lms = lambda *a: ps if a[0] == "ps" else ""
+
+    def test_loads_the_variant_through_rest(self):
+        bench.http_json = lambda url, payload=None, timeout=0: self.posted.append((url, payload)) or {}
+        self.resident("qwen/qwen3.6-27b@8bit", 32768)
+        self.assertEqual(bench.preload("qwen/qwen3.6-27b@8bit", 32768), 32768)
+        self.assertEqual(self.posted, [(bench.LOAD_URL, {"model": "qwen/qwen3.6-27b@8bit",
+                                                         "context_length": 32768})])
+
+    def test_refuses_when_another_build_is_resident(self):
+        bench.http_json = lambda *a, **k: {}
+        self.resident("qwen/qwen3.6-27b@4bit", 32768)
+        with self.assertRaises(RuntimeError):
+            bench.preload("qwen/qwen3.6-27b@8bit", 32768)
+
+
 class EngineTests(unittest.TestCase):
     def test_split_target(self):
         self.assertEqual(bench.split_target("qwen/qwen3.6-27b@4bit"), ("lmstudio", "qwen/qwen3.6-27b@4bit"))

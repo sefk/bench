@@ -27,6 +27,10 @@ cd "$(dirname "$0")"
 
 SIZES=${SIZES:-0,1000,4000,16000}
 RUNS=${RUNS:-3}
+# Each model is loaded with this context before it is timed. Left to load on
+# demand, LM Studio gives it 8,192 tokens and the 16k row is rejected outright.
+# Set CONTEXT_LENGTH= (empty) to keep the on-demand load.
+CONTEXT_LENGTH=${CONTEXT_LENGTH-32768}
 POWER_LOG=${POWER_LOG:-}
 OUTDIR=${OUTDIR:-results/$(date +%F)}
 BENCH=./lmstudio-bench
@@ -41,6 +45,9 @@ if [ -n "$POWER_LOG" ]; then
   BENCH_ARGS+=(--power-log "$POWER_LOG")
 else
   echo "NOT measuring power (set POWER_LOG=/path/to/log to measure)" >&2
+fi
+if [ -n "$CONTEXT_LENGTH" ]; then
+  BENCH_ARGS+=(--context-length "$CONTEXT_LENGTH")
 fi
 
 # Fastest first, so results land early if the run is interrupted.
