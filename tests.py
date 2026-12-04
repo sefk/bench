@@ -320,6 +320,23 @@ class LmsEngineTests(unittest.TestCase):
                           "identifier": "qwen3.8-flash-next@q5_k_xl", "engine": "llama.cpp"}])
         self.assertEqual(bench.lms_engine_of("qwen3.8-flash-next@q5_k_xl", ps), "llama.cpp")
 
+    def test_a_null_engine_falls_back_to_the_selected_runtime(self):
+        ps = json.dumps([{"modelKey": "qwen/qwen3.6-35b-a3b", "identifier": "qwen/qwen3.6-35b-a3b",
+                          "selectedVariant": "qwen/qwen3.6-35b-a3b@4bit", "engine": None,
+                          "format": "safetensors"}])
+        runtimes = (
+            "LLM ENGINE                                    SELECTED    MODEL FORMAT\n"
+            "llama.cpp-mac-arm64-apple-metal-advsimd@2.86.0   \u2713    GGUF\n"
+            "mlx-llm-mac-arm64-apple-metal-advsimd@1.15.2          MLX\n"
+            "omlx-mac-arm64-apple-metal-advsimd@0.7.0         \u2713    MLX\n"
+        )
+        original = bench.lms
+        bench.lms = lambda *a: runtimes if a[:2] == ("runtime", "ls") else ""
+        try:
+            self.assertEqual(bench.lms_engine_of("qwen/qwen3.6-35b-a3b@4bit", ps), "omlx")
+        finally:
+            bench.lms = original
+
     def test_unknown_or_unreadable_is_none(self):
         self.assertIsNone(bench.lms_engine_of("openai/gpt-oss-20b", self.PS))
         self.assertIsNone(bench.lms_engine_of("x", "not json"))

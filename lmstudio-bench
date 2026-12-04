@@ -190,8 +190,29 @@ def lms_engine_of(model, ps_json=None):
         lambda m: base in (m.get("modelKey"), m.get("identifier")),
     ):
         for m in resident:
-            if match(m) and m.get("engine"):
+            if not match(m):
+                continue
+            if m.get("engine"):
                 return m["engine"].split("-mac-")[0]
+            # Some LM Studio builds report engine null for a model served by
+            # oMLX; the runtime selected for its format is what loaded it.
+            return selected_runtime(m.get("format"))
+    return None
+
+
+RUNTIME_FORMATS = {"safetensors": "MLX", "gguf": "GGUF"}
+
+
+def selected_runtime(model_format, runtime_ls=None):
+    """The runtime `lms runtime ls` marks selected for a model format, or None."""
+    want = RUNTIME_FORMATS.get(model_format or "")
+    if not want:
+        return None
+    out = runtime_ls if runtime_ls is not None else lms("runtime", "ls")
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[-2] == "\u2713" and parts[-1] == want:
+            return parts[0].split("-mac-")[0]
     return None
 
 
