@@ -134,7 +134,7 @@
       "name": "LM Studio",
       "aliases": ["lmstudiomtp"],
       "status": "measured",
-      "version": "CLI 43d4b26; models on /Volumes/ext1/lmstudio-models",
+      "version": "CLI 43d4b26; models in the shared store /Volumes/ext1/models (LM Studio's models folder since 2026-12-04)",
       "url": "https://lmstudio.ai",
       "port": "1234",
       "weights": "MLX and GGUF from Hugging Face; everything it can download",
@@ -400,6 +400,19 @@
   ],
 
   "experiments": [
+    {
+      "id": "fast-disk-rerun",
+      "title": "Re-run disk-sensitive benchmarks once models are on the Thunderbolt 5 SSD",
+      "priority": 1,
+      "status": "queued",
+      "addresses": [
+        "general"
+      ],
+      "question": "Waiting on hardware: a Thunderbolt 5 (80 Gb/s) SSD is on order. Since 2026-12-04 every model lives in one store, /Volumes/ext1/models (ds4 GGUFs under ds4/, ~/src/ds4/gguf a symlink to it), on a USB SSD that reads at about 0.96 GB/s and writes at about 0.29 GB/s. Engines that memory-map their weights (ds4, LM Studio's llama.cpp) fetch pages from that disk while generating; a mixture-of-experts model touches each expert for the first time mid-run. Ds4 Flash-Next Q4 --mtp read from ext1 decoded 77-83 tok/s against 94-101 from the internal disk on 2026-12-03, but another session was loading two 112 GB models from the same disk during that run, so the disk's share of the drop is unknown. Do the 2026-12-03/04 numbers hold when the weights come from the new disk, warm and cold?",
+      "cost": "An afternoon, no download: move /Volumes/ext1/models to the new disk (about 1.1 TB) and repoint LM Studio's models folder and the ~/src/ds4/gguf symlink. Before running, pause wrgpt-buddy's recommend worker (touch ~/src/wrgpt-buddy/.deploy-pause, then lms unload --all; rm the file afterwards).",
+      "how": "1. ds4 Flash-Next Q4 and Q2, with and without --mtp, twice each (first run cold after a fresh server start, second warm), against results/2026-12-03/flash-next-*-ds4*-t0.json, taken from the internal disk. 2. ds4 DeepSeek V4 Flash Q4 speed (results/2026-12-04 was from the internal disk; check it holds). 3. LM Studio llama.cpp GGUFs: gpt-oss-120b (results/2026-12-04 was read from ext1) and the Unsloth Q5 Flash-Next, now keyed unsloth/qwen3.8-flash-next. 4. Spot-check one MLX model (Flash-Next 4-bit on oMLX); MLX copies weights into memory at load, so only load time should change. 5. Then the paused work: Splash, both as the LM Studio runtime and standalone, which may stream weights from disk.",
+      "expected": "MLX rows unchanged. ds4 and llama.cpp back to their internal-disk speeds once warm, with the first run after a cold start showing whatever expert paging costs. If the warm runs still lag, the daily model belongs on the internal disk."
+    },
     {
       "id": "concurrency-bench",
       "title": "Concurrency: what N simultaneous requests cost, per engine",

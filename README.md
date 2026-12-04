@@ -385,7 +385,8 @@ LM Studio (1234), ollama (11434), llama.cpp (8080) and the ds4/MTPLX default
 so anything on the LAN can use it.
 
 ds4 publishes no binaries; it is built from source in `~/src/ds4` with
-`make`. Its model packs live in `~/src/ds4/gguf/`.
+`make`. Its model packs live in `~/src/ds4/gguf/`, a symlink into the shared
+model store `/Volumes/ext1/models/ds4/` that LM Studio also uses.
 
 ```sh
 bin/deploy-ds4            # install or update the daemon (sudo), wait for the API
