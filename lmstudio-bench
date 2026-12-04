@@ -976,6 +976,13 @@ def main():
         "variant like qwen/qwen3.6-27b@4bit)",
     )
     parser.add_argument(
+        "--engine",
+        help="file rows under this engine name instead of the detected one. "
+        "For a load the caller made with options this tool cannot see, e.g. "
+        "`lms load --speculative-draft-mtp` filed as lmstudiomtp (as ds4mtp "
+        "is ds4 with --mtp); use with --no-unload",
+    )
+    parser.add_argument(
         "--power-log",
         metavar="FILE",
         help="attribute energy using a powermetrics log written by someone "
@@ -1025,6 +1032,8 @@ def main():
         ):
             if args.label:
                 row["model"] = args.label
+            if args.engine:
+                row["engine"] = args.engine
             rows.append(row)
 
     # Parse only now, so the log covers the whole run.
