@@ -351,32 +351,47 @@ class LmsEngineTests(unittest.TestCase):
 
 
 class PreloadTests(unittest.TestCase):
-    """preload asks LM Studio's REST endpoint for the exact variant, since
-    `lms load` cannot address one, and refuses if another build ends up resident."""
+    """preload asks the lmstudio SDK for the exact variant, since neither
+    `lms load` nor the REST endpoint can address one, and refuses if another
+    build ends up resident."""
 
     def setUp(self):
-        self.saved = {k: getattr(bench, k) for k in ("unload_all", "http_json", "lms", "subprocess")}
+        self.saved = {k: getattr(bench, k) for k in ("unload_all", "lms")}
+        self.saved_run = bench.subprocess.run
         bench.unload_all = lambda *a, **k: None
-        self.posted = []
+        self.calls = []
 
     def tearDown(self):
         for k, v in self.saved.items():
             setattr(bench, k, v)
+        bench.subprocess.run = self.saved_run
+
+    def fake_run(self, sdk_ok):
+        def run(cmd, **kw):
+            self.calls.append(cmd)
+            ok = sdk_ok if cmd[0] == "uv" else True
+            return bench.subprocess.CompletedProcess(cmd, 0 if ok else 1, "", "" if ok else "boom")
+        bench.subprocess.run = run
 
     def resident(self, variant, context):
-        ps = json.dumps([{"modelKey": variant.split("@")[0], "identifier": variant.split("@")[0],
-                          "selectedVariant": variant, "contextLength": context}])
+        ps = json.dumps([{"modelKey": variant, "identifier": variant, "contextLength": context}])
         bench.lms = lambda *a: ps if a[0] == "ps" else ""
 
-    def test_loads_the_variant_through_rest(self):
-        bench.http_json = lambda url, payload=None, timeout=0: self.posted.append((url, payload)) or {}
+    def test_loads_the_variant_through_the_sdk(self):
+        self.fake_run(sdk_ok=True)
         self.resident("qwen/qwen3.6-27b@8bit", 32768)
         self.assertEqual(bench.preload("qwen/qwen3.6-27b@8bit", 32768), 32768)
-        self.assertEqual(self.posted, [(bench.LOAD_URL, {"model": "qwen/qwen3.6-27b@8bit",
-                                                         "context_length": 32768})])
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.calls[0][-3:], ["localhost:1234", "qwen/qwen3.6-27b@8bit", "32768"])
+
+    def test_falls_back_to_lms_load(self):
+        self.fake_run(sdk_ok=False)
+        self.resident("qwen3.8-flash-next@q5_k_xl", 32768)
+        self.assertEqual(bench.preload("qwen3.8-flash-next@q5_k_xl", 32768), 32768)
+        self.assertEqual(self.calls[1][:3], [bench.LMS_BIN, "load", "qwen3.8-flash-next@q5_k_xl"])
 
     def test_refuses_when_another_build_is_resident(self):
-        bench.http_json = lambda *a, **k: {}
+        self.fake_run(sdk_ok=True)
         self.resident("qwen/qwen3.6-27b@4bit", 32768)
         with self.assertRaises(RuntimeError):
             bench.preload("qwen/qwen3.6-27b@8bit", 32768)

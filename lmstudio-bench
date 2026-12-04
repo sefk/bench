@@ -70,7 +70,6 @@ from pathlib import Path
 
 HOST = "http://localhost:1234"
 MODELS_URL = f"{HOST}/api/v0/models"
-LOAD_URL = f"{HOST}/api/v1/models/load"
 CHAT_URL = f"{HOST}/api/v0/chat/completions"
 
 # Apple's on-device Foundation Model, served by `fm serve` (macOS 27+). It
@@ -226,28 +225,42 @@ def engine_name(backend, lms_engine):
     return backend
 
 
+SDK_LOAD = """
+import sys, lmstudio
+host, model, context = sys.argv[1], sys.argv[2], int(sys.argv[3])
+lmstudio.Client(host).llm.load_new_instance(model, config={"contextLength": context})
+"""
+
+
 def preload(model, context_length):
     """Load `model` with an explicit context, for a run with --no-unload.
 
     A model LM Studio loads on demand gets its default context, 8,192 tokens,
     and llama.cpp rejects a longer prompt outright ("exceeds the available
     context size") -- which is why a 16k row returns nothing. Loading it
-    first with a context avoids that. `lms load` cannot pick a variant
-    ("qwen/qwen3.6-27b@8bit" drops it into an interactive picker), but the
-    REST load endpoint takes the variant id, so that is tried first and
-    `lms load` is the fallback. Either way the resident build is checked
-    against the one asked for, as the served-model check does for JIT loads.
+    first with a context avoids that. Neither `lms load` ("qwen/qwen3.6-27b@8bit"
+    drops it into an interactive picker) nor the REST load endpoint
+    ("not found in downloaded models") can address a variant; the lmstudio
+    Python SDK can, so it does the load, run through uv so this script stays
+    stdlib-only. `lms load` is the fallback. Either way the resident build is
+    checked against the one asked for, as the served-model check does for
+    JIT loads.
     """
     unload_all()
-    try:
-        http_json(LOAD_URL, {"model": model, "context_length": context_length}, timeout=1800)
-        detail = ""
-    except (urllib.error.URLError, OSError) as exc:
+    detail = ""
+    host = HOST.split("://", 1)[-1]
+    sdk = subprocess.run(
+        ["uv", "run", "--quiet", "--with", "lmstudio", "python", "-I", "-c", SDK_LOAD,
+         host, model, str(context_length)],
+        capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL,
+    ) if shutil.which("uv") else None
+    if sdk is None or sdk.returncode != 0:
         out = subprocess.run(
             [LMS_BIN, "load", model, "-c", str(context_length), "-y"],
             capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL,
         )
-        detail = f"REST load: {exc}; lms load: " + (out.stderr or out.stdout).strip()[-200:]
+        detail = ("SDK load: " + ((sdk.stderr or sdk.stdout).strip()[-200:] if sdk else "no uv")
+                  + "; lms load: " + (out.stderr or out.stdout).strip()[-200:])
     ps = lms("ps", "--json")
     try:
         resident = json.loads(ps) if ps else []
