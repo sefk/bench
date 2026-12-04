@@ -774,6 +774,31 @@ def fm_recover():
     return True
 
 
+FOREIGN_LMS_ENGINES = ("splash", "omlx")
+
+
+def lms_engine_of(model):
+    """The LM Studio runtime serving `model` (mlx-llm, llama.cpp, splash, ...).
+
+    As in lmstudio-bench: Splash and oMLX rows are filed under that engine,
+    so a build scored under them joins its own throughput rows.
+    """
+    done = subprocess.run(["lms", "ps", "--json"], capture_output=True, text=True, check=False)
+    try:
+        resident = json.loads(done.stdout) if done.returncode == 0 else []
+    except json.JSONDecodeError:
+        return None
+    base = model.split("@", 1)[0]
+    for match in (
+        lambda m: m.get("selectedVariant") == model,
+        lambda m: base in (m.get("modelKey"), m.get("identifier")),
+    ):
+        for m in resident:
+            if match(m) and m.get("engine"):
+                return m["engine"].split("-mac-")[0]
+    return None
+
+
 def unload_lmstudio():
     """Only one large model fits in 64 GB; a second trips an HTTP 400."""
     subprocess.run(
@@ -1159,6 +1184,7 @@ def main():
             )
             started = time.time()
             correct_so_far = 0
+            row_engine, lms_engine = backend, None
 
             with out_path.open("a") as fh:
                 for n, item in enumerate(pending, 1):
@@ -1187,10 +1213,19 @@ def main():
                     except Exception as exc:  # noqa: BLE001 - a grader bug must not end the run
                         ok, got = False, f"grader_error:{type(exc).__name__}: {exc}"[:200]
                     correct_so_far += ok
+                    if backend == "lmstudio" and lms_engine is None and not error:
+                        # Resident only once the first answer has come back.
+                        lms_engine = lms_engine_of(served_model) or ""
+                        row_engine = next(
+                            (e for e in FOREIGN_LMS_ENGINES if lms_engine.startswith(e)),
+                            backend,
+                        )
                     record = {
                         "model": model,
-                        "backend": backend,
-                        "engine": backend,
+                        # Splash and oMLX rows group apart from mlx-llm ones.
+                        "backend": row_engine,
+                        "engine": row_engine,
+                        "lms_engine": lms_engine or None,
                         "machine": MACHINE,
                         "mode": mode,
                         "id": item["id"],

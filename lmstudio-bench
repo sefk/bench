@@ -164,6 +164,45 @@ def loaded_models():
         return None
 
 
+# LM Studio hosts several inference runtimes ("engines" in `lms ps`):
+# mlx-llm and llama.cpp are its own, while Splash and oMLX are other engines
+# it can load a model into. A row served by one of those is filed under that
+# engine's name, so it lines up with the same engine run standalone; the
+# runtime is recorded on every LM Studio row as `lms_engine` either way.
+FOREIGN_LMS_ENGINES = ("splash", "omlx")
+
+
+def lms_engine_of(model, ps_json=None):
+    """The LM Studio runtime serving `model` (e.g. mlx-llm, llama.cpp, splash).
+
+    Matches the resident instance by variant, then by base key. None when it
+    cannot be told -- not resident, or lms could not be queried.
+    """
+    out = ps_json if ps_json is not None else lms("ps", "--json")
+    try:
+        resident = json.loads(out) if out else []
+    except json.JSONDecodeError:
+        return None
+    base = model.split("@", 1)[0]
+    for match in (
+        lambda m: m.get("selectedVariant") == model,
+        lambda m: base in (m.get("modelKey"), m.get("identifier")),
+    ):
+        for m in resident:
+            if match(m) and m.get("engine"):
+                return m["engine"].split("-mac-")[0]
+    return None
+
+
+def engine_name(backend, lms_engine):
+    """The `engine` a row is filed under: the runtime for Splash and oMLX."""
+    if backend == "lmstudio" and lms_engine:
+        for name in FOREIGN_LMS_ENGINES:
+            if lms_engine.startswith(name):
+                return name
+    return backend
+
+
 def unload_all(settle=30):
     """Unload every resident model so each benchmark starts from a clean slate.
 
@@ -722,6 +761,11 @@ def bench_model(target, sizes, runs, max_tokens, verbose, unload=True, power=Non
         print(f"  SKIPPED -- {str(detail).strip()[:160]}", file=sys.stderr)
         return
 
+    lms_engine = lms_engine_of(model) if backend == "lmstudio" else None
+    engine = engine_name(backend, lms_engine)
+    if lms_engine:
+        print(f"  LM Studio runtime: {lms_engine}", file=sys.stderr)
+
     if rates:
         print(
             f"  warmed up in {len(rates)} runs: "
@@ -792,7 +836,8 @@ def bench_model(target, sizes, runs, max_tokens, verbose, unload=True, power=Non
             # `backend` is the older name for the same thing; both are written
             # so nothing that reads it breaks.
             "backend": backend,
-            "engine": backend,
+            "engine": engine,
+            "lms_engine": lms_engine,
             "machine": MACHINE,
             "temperature": TEMPERATURE,
             "gpu_wired_limit_mb": GPU_WIRED_LIMIT_MB,

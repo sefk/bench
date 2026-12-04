@@ -301,6 +301,33 @@ class WarmUpErrorTests(unittest.TestCase):
         self.assertEqual(calls["n"], bench.WARMUP_ERROR_RETRIES)
 
 
+class LmsEngineTests(unittest.TestCase):
+    PS = json.dumps([
+        {"modelKey": "qwen/qwen3.8-27b", "identifier": "qwen/qwen3.8-27b",
+         "selectedVariant": "qwen/qwen3.8-27b@4bit", "engine": "mlx-llm"},
+        {"modelKey": "qwen/qwen3.8-flash-next", "identifier": "qwen/qwen3.8-flash-next",
+         "selectedVariant": "qwen/qwen3.8-flash-next@ud-q5_k_xl",
+         "engine": "splash-mac-arm64-apple-metal-advsimd"},
+    ])
+
+    def test_finds_the_runtime_by_variant_or_base_key(self):
+        self.assertEqual(bench.lms_engine_of("qwen/qwen3.8-27b@4bit", self.PS), "mlx-llm")
+        self.assertEqual(bench.lms_engine_of("qwen/qwen3.8-27b", self.PS), "mlx-llm")
+        self.assertEqual(bench.lms_engine_of("qwen/qwen3.8-flash-next@ud-q5_k_xl", self.PS), "splash")
+
+    def test_unknown_or_unreadable_is_none(self):
+        self.assertIsNone(bench.lms_engine_of("openai/gpt-oss-20b", self.PS))
+        self.assertIsNone(bench.lms_engine_of("x", "not json"))
+
+    def test_splash_and_omlx_rows_are_filed_under_their_engine(self):
+        self.assertEqual(bench.engine_name("lmstudio", "splash"), "splash")
+        self.assertEqual(bench.engine_name("lmstudio", "omlx"), "omlx")
+        self.assertEqual(bench.engine_name("lmstudio", "mlx-llm"), "lmstudio")
+        self.assertEqual(bench.engine_name("lmstudio", "llama.cpp"), "lmstudio")
+        self.assertEqual(bench.engine_name("lmstudio", None), "lmstudio")
+        self.assertEqual(bench.engine_name("mtplx", None), "mtplx")
+
+
 class EngineTests(unittest.TestCase):
     def test_split_target(self):
         self.assertEqual(bench.split_target("qwen/qwen3.6-27b@4bit"), ("lmstudio", "qwen/qwen3.6-27b@4bit"))
