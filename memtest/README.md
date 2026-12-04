@@ -57,8 +57,11 @@ Turn off display/system sleep while it runs. With a second computer, add
   panic files, system info) and the raw `.panic` files.
 - Transient only, or `gpu_only`: suspect but not conclusive; look for the same
   offset recurring across passes and runs.
-- Corrected-ECC counters are normal and update about once a day; this Mac
-  exposes no ECC or retired-page sysctls at all.
+- Corrected-ECC counters are normal and update about once a day: never treat
+  `vm.vm_ecc_corrected_count` as a fault or use it for timing. The run logs
+  the `vm` ECC/retired sysctls at start and end (macOS 27.2+ exposes them;
+  earlier builds did not). The retired-page and panic-page counters reset on
+  restart, so go by panic files and the test log.
 - Clean means "this many TiB were checked for this long", not "the memory is good".
 
 GPU limit: `iogpu.wired_limit_mb` defaults to 0 (macOS allows ~81% of RAM on

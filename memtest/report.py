@@ -79,6 +79,8 @@ def summarize(path):
     if len(mism) > 20:
         print(f"     ... {len(mism) - 20} more in the log")
     print(f"   ECC sysctl at start: {start.get('ecc_sysctl') or 'none exposed'}")
+    if end:
+        print(f"   ECC sysctl at end:   {end.get('ecc_sysctl') or 'none exposed'}  (a corrected count is normal; not a fault)")
     return dict(start=start, end=end, checked=checked, elapsed=elapsed, classes=classes, mism=mism, scratch=scratch, planted=planted, path=path)
 
 
