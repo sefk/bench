@@ -1,0 +1,6 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+loaded qwen3.8-flash-next@q5_k_xl with a 32768-token context
+
+qwen3.8-flash-next@q5_k_xl
+  LM Studio runtime: llama.cpp
+  warmed up in 5 runs: 60.6 -> 60.8 tok/s

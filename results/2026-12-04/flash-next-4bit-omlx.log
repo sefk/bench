@@ -1,0 +1,6 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+loaded mlx-community/qwen3.8-flash-next with a 32768-token context
+
+mlx-community/qwen3.8-flash-next
+  LM Studio runtime: omlx
+  warmed up in 5 runs: 107.1 -> 110.5 tok/s

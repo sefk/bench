@@ -1,0 +1,5 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+qwen/qwen3.6-35b-a3b@4bit
+  LM Studio runtime: mlx-llm
+  warmed up in 5 runs: 72.8 -> 73.4 tok/s

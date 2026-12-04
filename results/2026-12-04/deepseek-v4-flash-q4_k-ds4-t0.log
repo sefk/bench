@@ -1,0 +1,4 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+ds4:deepseek-chat
+  warmed up in 5 runs: 60.3 -> 61.3 tok/s

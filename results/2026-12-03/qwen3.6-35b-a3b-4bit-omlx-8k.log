@@ -1,0 +1,6 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+qwen/qwen3.6-35b-a3b@4bit
+  LM Studio runtime: omlx
+  warmed up in 5 runs: 260.7 -> 261.0 tok/s
+  16000tok: SKIPPED -- no completion tokens reported or counted

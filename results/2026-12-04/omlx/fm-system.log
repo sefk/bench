@@ -1,0 +1,24 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+fm:system
+Traceback (most recent call last):
+  File "/Users/sefk/src/bench/./lmstudio-bench", line 1168, in <module>
+    main()
+    ~~~~^^
+  File "/Users/sefk/src/bench/./lmstudio-bench", line 1120, in main
+    for row in bench_model(
+               ~~~~~~~~~~~^
+        model, sizes, args.runs, args.max_tokens, args.verbose,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        unload=not args.no_unload and context is None, power=power,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        context_length=context,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/sefk/src/bench/./lmstudio-bench", line 811, in bench_model
+    ensure_fm_server()
+    ~~~~~~~~~~~~~~~~^^
+  File "/Users/sefk/src/bench/./lmstudio-bench", line 707, in ensure_fm_server
+    raise RuntimeError(f"fm serve did not come up on port {FM_PORT}")
+RuntimeError: fm serve did not come up on port 1976

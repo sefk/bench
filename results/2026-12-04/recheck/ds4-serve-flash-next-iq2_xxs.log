@@ -1,0 +1,292 @@
+ds4: Qwen BF16 n-grams: 95.37 GiB, disk reads only
+ds4: Metal device Apple M5 Ultra, 256.00 GiB RAM
+ds4: Metal 4 tensor API enabled for Tensor kernels
+ds4: drift-patch flags hc_stable=on norm_unify=on kv_raw_f32=off rope_exp2_log2=off math_safe=off tensor_matmul=on
+ds4: Metal model views created in 1.396 ms, residency requested in 4197.689 ms, warmup 6.491 ms (mapped 42720.44 MiB from offset 10.51 MiB)
+ds4: Metal mapped mmaped model as 1 overlapping shared buffers
+ds4: metal backend initialized for graph diagnostics
+ds4: memory: KV 1.04 GiB (raw 0.81 + compressed 0.23) + buffers 8.18 GiB + resident model 41.72 GiB = 50.94 GiB planned
+ds4: memory detail: ctx=32768 prefill_cap=8192 raw_kv_rows=32768 compressed_kv_rows=8193 backend=metal
+1204 08:15:33 ds4-server: context buffers 9445.62 MiB (ctx=32768, backend=metal, prefill_chunk=8192, raw_kv_rows=32768, compressed_kv_rows=8193)
+1204 08:15:33 ds4-server: listening on http://127.0.0.1:8000
+1204 08:15:35 ds4-server: chat ctx=0..92:92 prompt start
+1204 08:15:35 ds4-server: chat ctx=0..92:92 prefill chunk 92/92 (100.0%) chunk=0.00 t/s avg=375.24 t/s 0.245s
+1204 08:15:35 ds4-server: chat ctx=0..92:92 prompt done 0.245s
+1204 08:15:36 ds4-server: chat ctx=92..142:50 gen=50 THINKING decoding chunk=81.20 t/s avg=81.20 t/s 0.616s
+1204 08:15:36 ds4-server: chat ctx=142..192:50 gen=100 THINKING decoding chunk=81.43 t/s avg=81.31 t/s 1.230s
+1204 08:15:37 ds4-server: chat ctx=192..242:50 gen=150 THINKING decoding chunk=81.10 t/s avg=81.24 t/s 1.846s
+1204 08:15:37 ds4-server: chat ctx=242..292:50 gen=200 THINKING decoding chunk=82.17 t/s avg=81.47 t/s 2.455s
+1204 08:15:38 ds4-server: chat ctx=292..342:50 gen=250 THINKING decoding chunk=82.10 t/s avg=81.60 t/s 3.064s
+1204 08:15:39 ds4-server: chat ctx=342..392:50 gen=300 THINKING decoding chunk=82.09 t/s avg=81.68 t/s 3.673s
+1204 08:15:39 ds4-server: chat ctx=392..442:50 gen=350 THINKING decoding chunk=81.88 t/s avg=81.71 t/s 4.284s
+1204 08:15:40 ds4-server: chat ctx=442..492:50 gen=400 THINKING decoding chunk=82.00 t/s avg=81.74 t/s 4.893s
+1204 08:15:40 ds4-server: chat ctx=492..542:50 gen=450 THINKING decoding chunk=81.95 t/s avg=81.77 t/s 5.503s
+1204 08:15:41 ds4-server: chat ctx=542..592:50 gen=500 THINKING decoding chunk=81.75 t/s avg=81.77 t/s 6.115s
+1204 08:15:41 ds4-server: chat ctx=592..604:12 gen=512 THINKING decoding chunk=81.75 t/s avg=81.77 t/s 6.262s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:15:41 ds4-server: chat ctx=0..92:92 gen=512 THINKING finish=length 6.507s
+1204 08:15:41 ds4-server: live kv cache miss live=604 prompt=92 common=68 vision=match reason=token-mismatch
+1204 08:15:41 ds4-server: chat ctx=0..92:92 prompt start
+1204 08:15:41 ds4-server: chat ctx=0..92:92 prefill chunk 92/92 (100.0%) chunk=0.00 t/s avg=418.45 t/s 0.220s
+1204 08:15:41 ds4-server: chat ctx=0..92:92 prompt done 0.220s
+1204 08:15:42 ds4-server: chat ctx=92..142:50 gen=50 THINKING decoding chunk=81.79 t/s avg=81.79 t/s 0.611s
+1204 08:15:43 ds4-server: chat ctx=142..192:50 gen=100 THINKING decoding chunk=81.81 t/s avg=81.80 t/s 1.223s
+1204 08:15:43 ds4-server: chat ctx=192..242:50 gen=150 THINKING decoding chunk=82.11 t/s avg=81.90 t/s 1.831s
+1204 08:15:44 ds4-server: chat ctx=242..292:50 gen=200 THINKING decoding chunk=82.06 t/s avg=81.94 t/s 2.441s
+1204 08:15:44 ds4-server: chat ctx=292..342:50 gen=250 THINKING decoding chunk=82.06 t/s avg=81.97 t/s 3.050s
+1204 08:15:45 ds4-server: chat ctx=342..392:50 gen=300 THINKING decoding chunk=81.87 t/s avg=81.95 t/s 3.661s
+1204 08:15:46 ds4-server: chat ctx=392..442:50 gen=350 THINKING decoding chunk=82.08 t/s avg=81.97 t/s 4.270s
+1204 08:15:46 ds4-server: chat ctx=442..492:50 gen=400 THINKING decoding chunk=81.92 t/s avg=81.96 t/s 4.880s
+1204 08:15:47 ds4-server: chat ctx=492..542:50 gen=450 THINKING decoding chunk=81.92 t/s avg=81.96 t/s 5.491s
+1204 08:15:48 ds4-server: chat ctx=542..592:50 gen=500 THINKING decoding chunk=81.75 t/s avg=81.94 t/s 6.102s
+1204 08:15:48 ds4-server: chat ctx=592..604:12 gen=512 THINKING decoding chunk=81.71 t/s avg=81.93 t/s 6.249s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:15:48 ds4-server: chat ctx=0..92:92 gen=512 THINKING finish=length 6.469s
+1204 08:15:48 ds4-server: live kv cache miss live=604 prompt=92 common=68 vision=match reason=token-mismatch
+1204 08:15:48 ds4-server: chat ctx=0..92:92 prompt start
+1204 08:15:48 ds4-server: chat ctx=0..92:92 prefill chunk 92/92 (100.0%) chunk=0.00 t/s avg=419.63 t/s 0.219s
+1204 08:15:48 ds4-server: chat ctx=0..92:92 prompt done 0.219s
+1204 08:15:48 ds4-server: chat ctx=92..142:50 gen=50 THINKING decoding chunk=81.91 t/s avg=81.91 t/s 0.610s
+1204 08:15:49 ds4-server: chat ctx=142..192:50 gen=100 THINKING decoding chunk=81.93 t/s avg=81.92 t/s 1.221s
+1204 08:15:50 ds4-server: chat ctx=192..242:50 gen=150 THINKING decoding chunk=81.10 t/s avg=81.65 t/s 1.837s
+1204 08:15:50 ds4-server: chat ctx=242..292:50 gen=200 THINKING decoding chunk=82.01 t/s avg=81.74 t/s 2.447s
+1204 08:15:51 ds4-server: chat ctx=292..342:50 gen=250 THINKING decoding chunk=81.94 t/s avg=81.78 t/s 3.057s
+1204 08:15:52 ds4-server: chat ctx=342..392:50 gen=300 THINKING decoding chunk=81.98 t/s avg=81.81 t/s 3.667s
+1204 08:15:52 ds4-server: chat ctx=392..442:50 gen=350 THINKING decoding chunk=81.86 t/s avg=81.82 t/s 4.278s
+1204 08:15:53 ds4-server: chat ctx=442..492:50 gen=400 THINKING decoding chunk=80.44 t/s avg=81.64 t/s 4.899s
+1204 08:15:53 ds4-server: chat ctx=492..542:50 gen=450 THINKING decoding chunk=81.83 t/s avg=81.66 t/s 5.510s
+1204 08:15:54 ds4-server: chat ctx=542..592:50 gen=500 THINKING decoding chunk=81.76 t/s avg=81.67 t/s 6.122s
+1204 08:15:54 ds4-server: chat ctx=592..604:12 gen=512 THINKING decoding chunk=81.73 t/s avg=81.67 t/s 6.269s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:15:54 ds4-server: chat ctx=0..92:92 gen=512 THINKING finish=length 6.488s
+1204 08:15:54 ds4-server: live kv cache miss live=604 prompt=92 common=68 vision=match reason=token-mismatch
+1204 08:15:54 ds4-server: chat ctx=0..92:92 prompt start
+1204 08:15:54 ds4-server: chat ctx=0..92:92 prefill chunk 92/92 (100.0%) chunk=0.00 t/s avg=417.43 t/s 0.220s
+1204 08:15:54 ds4-server: chat ctx=0..92:92 prompt done 0.220s
+1204 08:15:55 ds4-server: chat ctx=92..142:50 gen=50 THINKING decoding chunk=81.93 t/s avg=81.93 t/s 0.610s
+1204 08:15:56 ds4-server: chat ctx=142..192:50 gen=100 THINKING decoding chunk=82.20 t/s avg=82.06 t/s 1.219s
+1204 08:15:56 ds4-server: chat ctx=192..242:50 gen=150 THINKING decoding chunk=82.24 t/s avg=82.12 t/s 1.827s
+1204 08:15:57 ds4-server: chat ctx=242..292:50 gen=200 THINKING decoding chunk=82.10 t/s avg=82.12 t/s 2.436s
+1204 08:15:57 ds4-server: chat ctx=292..342:50 gen=250 THINKING decoding chunk=82.06 t/s avg=82.11 t/s 3.045s
+1204 08:15:58 ds4-server: chat ctx=342..392:50 gen=300 THINKING decoding chunk=81.25 t/s avg=81.96 t/s 3.660s
+1204 08:15:59 ds4-server: chat ctx=392..442:50 gen=350 THINKING decoding chunk=82.01 t/s avg=81.97 t/s 4.270s
+1204 08:15:59 ds4-server: chat ctx=442..492:50 gen=400 THINKING decoding chunk=81.82 t/s avg=81.95 t/s 4.881s
+1204 08:16:00 ds4-server: chat ctx=492..542:50 gen=450 THINKING decoding chunk=81.99 t/s avg=81.96 t/s 5.491s
+1204 08:16:00 ds4-server: chat ctx=542..592:50 gen=500 THINKING decoding chunk=81.73 t/s avg=81.93 t/s 6.103s
+1204 08:16:01 ds4-server: chat ctx=592..604:12 gen=512 THINKING decoding chunk=81.63 t/s avg=81.93 t/s 6.250s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:01 ds4-server: chat ctx=0..92:92 gen=512 THINKING finish=length 6.470s
+1204 08:16:01 ds4-server: live kv cache miss live=604 prompt=92 common=68 vision=match reason=token-mismatch
+1204 08:16:01 ds4-server: chat ctx=0..92:92 prompt start
+1204 08:16:01 ds4-server: chat ctx=0..92:92 prefill chunk 92/92 (100.0%) chunk=0.00 t/s avg=418.27 t/s 0.220s
+1204 08:16:01 ds4-server: chat ctx=0..92:92 prompt done 0.220s
+1204 08:16:01 ds4-server: chat ctx=92..142:50 gen=50 THINKING decoding chunk=82.03 t/s avg=82.03 t/s 0.610s
+1204 08:16:02 ds4-server: chat ctx=142..192:50 gen=100 THINKING decoding chunk=82.20 t/s avg=82.11 t/s 1.218s
+1204 08:16:03 ds4-server: chat ctx=192..242:50 gen=150 THINKING decoding chunk=82.17 t/s avg=82.13 t/s 1.826s
+1204 08:16:03 ds4-server: chat ctx=242..292:50 gen=200 THINKING decoding chunk=81.88 t/s avg=82.07 t/s 2.437s
+1204 08:16:04 ds4-server: chat ctx=292..342:50 gen=250 THINKING decoding chunk=82.06 t/s avg=82.07 t/s 3.046s
+1204 08:16:04 ds4-server: chat ctx=342..392:50 gen=300 THINKING decoding chunk=82.06 t/s avg=82.07 t/s 3.656s
+1204 08:16:05 ds4-server: chat ctx=392..442:50 gen=350 THINKING decoding chunk=81.97 t/s avg=82.05 t/s 4.266s
+1204 08:16:06 ds4-server: chat ctx=442..492:50 gen=400 THINKING decoding chunk=81.93 t/s avg=82.04 t/s 4.876s
+1204 08:16:06 ds4-server: chat ctx=492..542:50 gen=450 THINKING decoding chunk=81.90 t/s avg=82.02 t/s 5.486s
+1204 08:16:07 ds4-server: chat ctx=542..592:50 gen=500 THINKING decoding chunk=81.80 t/s avg=82.00 t/s 6.098s
+1204 08:16:07 ds4-server: chat ctx=592..604:12 gen=512 THINKING decoding chunk=81.88 t/s avg=82.00 t/s 6.244s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:07 ds4-server: chat ctx=0..92:92 gen=512 THINKING finish=length 6.464s
+1204 08:16:07 ds4-server: live kv cache miss live=604 prompt=90 common=67 vision=match reason=token-mismatch
+1204 08:16:07 ds4-server: chat ctx=0..90:90 prompt start
+1204 08:16:07 ds4-server: chat ctx=0..90:90 prefill chunk 90/90 (100.0%) chunk=0.00 t/s avg=409.67 t/s 0.220s
+1204 08:16:07 ds4-server: chat ctx=0..90:90 prompt done 0.220s
+1204 08:16:08 ds4-server: chat ctx=90..140:50 gen=50 THINKING decoding chunk=81.70 t/s avg=81.70 t/s 0.612s
+1204 08:16:09 ds4-server: chat ctx=140..190:50 gen=100 THINKING decoding chunk=82.10 t/s avg=81.90 t/s 1.221s
+1204 08:16:09 ds4-server: chat ctx=190..240:50 gen=150 THINKING decoding chunk=82.01 t/s avg=81.94 t/s 1.831s
+1204 08:16:10 ds4-server: chat ctx=240..290:50 gen=200 THINKING decoding chunk=82.08 t/s avg=81.97 t/s 2.440s
+1204 08:16:10 ds4-server: chat ctx=290..340:50 gen=250 THINKING decoding chunk=82.08 t/s avg=81.99 t/s 3.049s
+1204 08:16:10 ds4-server: chat ctx=340..346:6 gen=256 THINKING decoding chunk=82.07 t/s avg=81.99 t/s 3.122s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:10 ds4-server: chat ctx=0..90:90 gen=256 THINKING finish=length 3.342s
+1204 08:16:10 ds4-server: live kv cache miss live=346 prompt=91 common=64 vision=match reason=token-mismatch
+1204 08:16:10 ds4-server: chat ctx=0..91:91 prompt start
+1204 08:16:11 ds4-server: chat ctx=0..91:91 prefill chunk 91/91 (100.0%) chunk=0.00 t/s avg=416.22 t/s 0.219s
+1204 08:16:11 ds4-server: chat ctx=0..91:91 prompt done 0.219s
+1204 08:16:11 ds4-server: chat ctx=91..141:50 gen=50 THINKING decoding chunk=81.96 t/s avg=81.96 t/s 0.610s
+1204 08:16:12 ds4-server: chat ctx=141..191:50 gen=100 THINKING decoding chunk=82.22 t/s avg=82.09 t/s 1.218s
+1204 08:16:12 ds4-server: chat ctx=191..241:50 gen=150 THINKING decoding chunk=82.29 t/s avg=82.16 t/s 1.826s
+1204 08:16:13 ds4-server: chat ctx=241..291:50 gen=200 THINKING decoding chunk=82.03 t/s avg=82.13 t/s 2.435s
+1204 08:16:14 ds4-server: chat ctx=291..341:50 gen=250 THINKING decoding chunk=82.10 t/s avg=82.12 t/s 3.044s
+1204 08:16:14 ds4-server: chat ctx=341..347:6 gen=256 THINKING decoding chunk=82.03 t/s avg=82.12 t/s 3.117s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:14 ds4-server: chat ctx=0..91:91 gen=256 THINKING finish=length 3.336s
+1204 08:16:14 ds4-server: live kv cache miss live=347 prompt=91 common=67 vision=match reason=token-mismatch
+1204 08:16:14 ds4-server: chat ctx=0..91:91 prompt start
+1204 08:16:14 ds4-server: chat ctx=0..91:91 prefill chunk 91/91 (100.0%) chunk=0.00 t/s avg=417.12 t/s 0.218s
+1204 08:16:14 ds4-server: chat ctx=0..91:91 prompt done 0.218s
+1204 08:16:15 ds4-server: chat ctx=91..141:50 gen=50 THINKING decoding chunk=81.99 t/s avg=81.99 t/s 0.610s
+1204 08:16:15 ds4-server: chat ctx=141..191:50 gen=100 THINKING decoding chunk=82.20 t/s avg=82.09 t/s 1.218s
+1204 08:16:16 ds4-server: chat ctx=191..241:50 gen=150 THINKING decoding chunk=82.20 t/s avg=82.13 t/s 1.826s
+1204 08:16:16 ds4-server: chat ctx=241..291:50 gen=200 THINKING decoding chunk=82.10 t/s avg=82.12 t/s 2.435s
+1204 08:16:17 ds4-server: chat ctx=291..341:50 gen=250 THINKING decoding chunk=82.09 t/s avg=82.12 t/s 3.044s
+1204 08:16:17 ds4-server: chat ctx=341..347:6 gen=256 THINKING decoding chunk=82.28 t/s avg=82.12 t/s 3.117s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:17 ds4-server: chat ctx=0..91:91 gen=256 THINKING finish=length 3.336s
+1204 08:16:17 ds4-server: live kv cache miss live=347 prompt=91 common=67 vision=match reason=token-mismatch
+1204 08:16:17 ds4-server: chat ctx=0..91:91 prompt start
+1204 08:16:17 ds4-server: chat ctx=0..91:91 prefill chunk 91/91 (100.0%) chunk=0.00 t/s avg=416.24 t/s 0.219s
+1204 08:16:17 ds4-server: chat ctx=0..91:91 prompt done 0.219s
+1204 08:16:18 ds4-server: chat ctx=91..141:50 gen=50 THINKING decoding chunk=81.61 t/s avg=81.61 t/s 0.613s
+1204 08:16:19 ds4-server: chat ctx=141..191:50 gen=100 THINKING decoding chunk=82.12 t/s avg=81.86 t/s 1.222s
+1204 08:16:19 ds4-server: chat ctx=191..241:50 gen=150 THINKING decoding chunk=81.91 t/s avg=81.88 t/s 1.832s
+1204 08:16:20 ds4-server: chat ctx=241..291:50 gen=200 THINKING decoding chunk=82.09 t/s avg=81.93 t/s 2.441s
+1204 08:16:20 ds4-server: chat ctx=291..341:50 gen=250 THINKING decoding chunk=82.09 t/s avg=81.96 t/s 3.050s
+1204 08:16:20 ds4-server: chat ctx=341..347:6 gen=256 THINKING decoding chunk=82.17 t/s avg=81.97 t/s 3.123s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:20 ds4-server: chat ctx=0..91:91 gen=256 THINKING finish=length 3.342s
+1204 08:16:20 ds4-server: live kv cache miss live=347 prompt=916 common=64 vision=match reason=token-mismatch
+1204 08:16:20 ds4-server: chat ctx=0..916:916 prompt start
+1204 08:16:21 ds4-server: chat ctx=0..916:916 prefill chunk 916/916 (100.0%) chunk=0.00 t/s avg=1449.24 t/s 0.632s
+1204 08:16:21 ds4-server: chat ctx=0..916:916 prompt done 0.632s
+1204 08:16:22 ds4-server: chat ctx=916..966:50 gen=50 THINKING decoding chunk=81.28 t/s avg=81.28 t/s 0.615s
+1204 08:16:22 ds4-server: chat ctx=966..1016:50 gen=100 THINKING decoding chunk=81.63 t/s avg=81.45 t/s 1.228s
+1204 08:16:23 ds4-server: chat ctx=1016..1066:50 gen=150 THINKING decoding chunk=81.59 t/s avg=81.50 t/s 1.841s
+1204 08:16:24 ds4-server: chat ctx=1066..1116:50 gen=200 THINKING decoding chunk=81.43 t/s avg=81.48 t/s 2.455s
+1204 08:16:24 ds4-server: chat ctx=1116..1166:50 gen=250 THINKING decoding chunk=81.47 t/s avg=81.48 t/s 3.068s
+1204 08:16:24 ds4-server: chat ctx=1166..1172:6 gen=256 THINKING decoding chunk=81.45 t/s avg=81.48 t/s 3.142s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:24 ds4-server: chat ctx=0..916:916 gen=256 THINKING finish=length 3.774s
+1204 08:16:24 ds4-server: live kv cache miss live=1172 prompt=908 common=64 vision=match reason=token-mismatch
+1204 08:16:24 ds4-server: chat ctx=0..908:908 prompt start
+1204 08:16:25 ds4-server: chat ctx=0..908:908 prefill chunk 908/908 (100.0%) chunk=0.00 t/s avg=1445.14 t/s 0.628s
+1204 08:16:25 ds4-server: chat ctx=0..908:908 prompt done 0.628s
+1204 08:16:25 ds4-server: chat ctx=908..958:50 gen=50 THINKING decoding chunk=81.29 t/s avg=81.29 t/s 0.615s
+1204 08:16:26 ds4-server: chat ctx=958..1008:50 gen=100 THINKING decoding chunk=81.60 t/s avg=81.44 t/s 1.228s
+1204 08:16:27 ds4-server: chat ctx=1008..1058:50 gen=150 THINKING decoding chunk=81.38 t/s avg=81.42 t/s 1.842s
+1204 08:16:27 ds4-server: chat ctx=1058..1108:50 gen=200 THINKING decoding chunk=81.50 t/s avg=81.44 t/s 2.456s
+1204 08:16:28 ds4-server: chat ctx=1108..1158:50 gen=250 THINKING decoding chunk=80.68 t/s avg=81.29 t/s 3.076s
+1204 08:16:28 ds4-server: chat ctx=1158..1164:6 gen=256 THINKING decoding chunk=80.58 t/s avg=81.27 t/s 3.150s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:28 ds4-server: chat ctx=0..908:908 gen=256 THINKING finish=length 3.778s
+1204 08:16:28 ds4-server: live kv cache miss live=1164 prompt=900 common=71 vision=match reason=token-mismatch
+1204 08:16:28 ds4-server: chat ctx=0..900:900 prompt start
+1204 08:16:29 ds4-server: chat ctx=0..900:900 prefill chunk 900/900 (100.0%) chunk=0.00 t/s avg=1444.55 t/s 0.623s
+1204 08:16:29 ds4-server: chat ctx=0..900:900 prompt done 0.623s
+1204 08:16:29 ds4-server: chat ctx=900..950:50 gen=50 THINKING decoding chunk=81.38 t/s avg=81.38 t/s 0.614s
+1204 08:16:30 ds4-server: chat ctx=950..1000:50 gen=100 THINKING decoding chunk=81.65 t/s avg=81.52 t/s 1.227s
+1204 08:16:30 ds4-server: chat ctx=1000..1050:50 gen=150 THINKING decoding chunk=81.58 t/s avg=81.54 t/s 1.840s
+1204 08:16:31 ds4-server: chat ctx=1050..1100:50 gen=200 THINKING decoding chunk=81.39 t/s avg=81.50 t/s 2.454s
+1204 08:16:32 ds4-server: chat ctx=1100..1150:50 gen=250 THINKING decoding chunk=81.49 t/s avg=81.50 t/s 3.068s
+1204 08:16:32 ds4-server: chat ctx=1150..1156:6 gen=256 THINKING decoding chunk=81.03 t/s avg=81.49 t/s 3.142s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:32 ds4-server: chat ctx=0..900:900 gen=256 THINKING finish=length 3.765s
+1204 08:16:32 ds4-server: live kv cache miss live=1156 prompt=917 common=71 vision=match reason=token-mismatch
+1204 08:16:32 ds4-server: chat ctx=0..917:917 prompt start
+1204 08:16:32 ds4-server: chat ctx=0..917:917 prefill chunk 917/917 (100.0%) chunk=0.00 t/s avg=1454.79 t/s 0.630s
+1204 08:16:32 ds4-server: chat ctx=0..917:917 prompt done 0.630s
+1204 08:16:33 ds4-server: chat ctx=917..967:50 gen=50 THINKING decoding chunk=81.35 t/s avg=81.35 t/s 0.615s
+1204 08:16:34 ds4-server: chat ctx=967..1017:50 gen=100 THINKING decoding chunk=81.48 t/s avg=81.42 t/s 1.228s
+1204 08:16:34 ds4-server: chat ctx=1017..1067:50 gen=150 THINKING decoding chunk=81.55 t/s avg=81.46 t/s 1.841s
+1204 08:16:35 ds4-server: chat ctx=1067..1117:50 gen=200 THINKING decoding chunk=81.56 t/s avg=81.49 t/s 2.454s
+1204 08:16:35 ds4-server: chat ctx=1117..1167:50 gen=250 THINKING decoding chunk=81.40 t/s avg=81.47 t/s 3.069s
+1204 08:16:36 ds4-server: chat ctx=1167..1173:6 gen=256 THINKING decoding chunk=80.87 t/s avg=81.46 t/s 3.143s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:36 ds4-server: chat ctx=0..917:917 gen=256 THINKING finish=length 3.773s
+1204 08:16:36 ds4-server: live kv cache miss live=1173 prompt=3291 common=64 vision=match reason=token-mismatch
+1204 08:16:36 ds4-server: chat ctx=0..3291:3291 prompt start
+1204 08:16:37 ds4-server: chat ctx=0..3291:3291 prefill chunk 3291/3291 (100.0%) chunk=0.00 t/s avg=1806.66 t/s 1.822s
+1204 08:16:37 ds4-server: chat ctx=0..3291:3291 prompt done 1.822s
+1204 08:16:38 ds4-server: chat ctx=3291..3341:50 gen=50 THINKING decoding chunk=77.64 t/s avg=77.64 t/s 0.644s
+1204 08:16:39 ds4-server: chat ctx=3341..3391:50 gen=100 THINKING decoding chunk=78.51 t/s avg=78.08 t/s 1.281s
+1204 08:16:39 ds4-server: chat ctx=3391..3441:50 gen=150 THINKING decoding chunk=78.36 t/s avg=78.17 t/s 1.919s
+1204 08:16:40 ds4-server: chat ctx=3441..3491:50 gen=200 THINKING decoding chunk=78.57 t/s avg=78.27 t/s 2.555s
+1204 08:16:41 ds4-server: chat ctx=3491..3541:50 gen=250 THINKING decoding chunk=78.31 t/s avg=78.28 t/s 3.194s
+1204 08:16:41 ds4-server: chat ctx=3541..3547:6 gen=256 THINKING decoding chunk=78.55 t/s avg=78.28 t/s 3.270s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:41 ds4-server: chat ctx=0..3291:3291 gen=256 THINKING finish=length 5.092s
+1204 08:16:41 ds4-server: live kv cache miss live=3547 prompt=3317 common=64 vision=match reason=token-mismatch
+1204 08:16:41 ds4-server: chat ctx=0..3317:3317 prompt start
+1204 08:16:43 ds4-server: chat ctx=0..3317:3317 prefill chunk 3317/3317 (100.0%) chunk=0.00 t/s avg=1765.00 t/s 1.879s
+1204 08:16:43 ds4-server: chat ctx=0..3317:3317 prompt done 1.879s
+1204 08:16:43 ds4-server: chat ctx=3317..3367:50 gen=50 THINKING decoding chunk=77.68 t/s avg=77.68 t/s 0.644s
+1204 08:16:44 ds4-server: chat ctx=3367..3417:50 gen=100 THINKING decoding chunk=78.64 t/s avg=78.16 t/s 1.279s
+1204 08:16:44 ds4-server: chat ctx=3417..3467:50 gen=150 THINKING decoding chunk=78.44 t/s avg=78.25 t/s 1.917s
+1204 08:16:45 ds4-server: chat ctx=3467..3517:50 gen=200 THINKING decoding chunk=78.56 t/s avg=78.33 t/s 2.553s
+1204 08:16:46 ds4-server: chat ctx=3517..3567:50 gen=250 THINKING decoding chunk=78.66 t/s avg=78.39 t/s 3.189s
+1204 08:16:46 ds4-server: chat ctx=3567..3573:6 gen=256 THINKING decoding chunk=78.47 t/s avg=78.40 t/s 3.265s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:46 ds4-server: chat ctx=0..3317:3317 gen=256 THINKING finish=length 5.145s
+1204 08:16:46 ds4-server: live kv cache miss live=3573 prompt=3317 common=71 vision=match reason=token-mismatch
+1204 08:16:46 ds4-server: chat ctx=0..3317:3317 prompt start
+1204 08:16:48 ds4-server: chat ctx=0..3317:3317 prefill chunk 3317/3317 (100.0%) chunk=0.00 t/s avg=1766.03 t/s 1.878s
+1204 08:16:48 ds4-server: chat ctx=0..3317:3317 prompt done 1.878s
+1204 08:16:48 ds4-server: chat ctx=3317..3367:50 gen=50 THINKING decoding chunk=77.60 t/s avg=77.60 t/s 0.644s
+1204 08:16:49 ds4-server: chat ctx=3367..3417:50 gen=100 THINKING decoding chunk=77.76 t/s avg=77.68 t/s 1.287s
+1204 08:16:50 ds4-server: chat ctx=3417..3467:50 gen=150 THINKING decoding chunk=78.44 t/s avg=77.93 t/s 1.925s
+1204 08:16:50 ds4-server: chat ctx=3467..3517:50 gen=200 THINKING decoding chunk=78.46 t/s avg=78.06 t/s 2.562s
+1204 08:16:51 ds4-server: chat ctx=3517..3567:50 gen=250 THINKING decoding chunk=78.53 t/s avg=78.16 t/s 3.199s
+1204 08:16:51 ds4-server: chat ctx=3567..3573:6 gen=256 THINKING decoding chunk=78.55 t/s avg=78.17 t/s 3.275s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:51 ds4-server: chat ctx=0..3317:3317 gen=256 THINKING finish=length 5.154s
+1204 08:16:51 ds4-server: live kv cache miss live=3573 prompt=3336 common=71 vision=match reason=token-mismatch
+1204 08:16:51 ds4-server: chat ctx=0..3336:3336 prompt start
+1204 08:16:53 ds4-server: chat ctx=0..3336:3336 prefill chunk 3336/3336 (100.0%) chunk=0.00 t/s avg=1823.66 t/s 1.829s
+1204 08:16:53 ds4-server: chat ctx=0..3336:3336 prompt done 1.829s
+1204 08:16:53 ds4-server: chat ctx=3336..3386:50 gen=50 THINKING decoding chunk=77.40 t/s avg=77.40 t/s 0.646s
+1204 08:16:54 ds4-server: chat ctx=3386..3436:50 gen=100 THINKING decoding chunk=78.64 t/s avg=78.02 t/s 1.282s
+1204 08:16:55 ds4-server: chat ctx=3436..3486:50 gen=150 THINKING decoding chunk=78.59 t/s avg=78.21 t/s 1.918s
+1204 08:16:55 ds4-server: chat ctx=3486..3536:50 gen=200 THINKING decoding chunk=78.43 t/s avg=78.26 t/s 2.555s
+1204 08:16:56 ds4-server: chat ctx=3536..3586:50 gen=250 THINKING decoding chunk=78.60 t/s avg=78.33 t/s 3.192s
+1204 08:16:56 ds4-server: chat ctx=3586..3592:6 gen=256 THINKING decoding chunk=78.62 t/s avg=78.34 t/s 3.268s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:16:56 ds4-server: chat ctx=0..3336:3336 gen=256 THINKING finish=length 5.097s
+1204 08:16:56 ds4-server: live kv cache miss live=3592 prompt=12905 common=64 vision=match reason=token-mismatch
+1204 08:16:56 ds4-server: chat ctx=0..12905:12905 prompt start
+1204 08:17:00 ds4-server: chat ctx=0..12905:12905 prefill chunk 8192/12905 (63.5%) chunk=0.00 t/s avg=2139.03 t/s 3.830s
+1204 08:17:02 ds4-server: chat ctx=0..12905:12905 prefill chunk 12905/12905 (100.0%) chunk=2176.05 t/s avg=2152.40 t/s 5.996s
+1204 08:17:02 ds4-server: chat ctx=0..12905:12905 prompt done 5.996s
+1204 08:17:03 ds4-server: chat ctx=12905..12955:50 gen=50 THINKING decoding chunk=77.41 t/s avg=77.41 t/s 0.646s
+1204 08:17:03 ds4-server: chat ctx=12955..13005:50 gen=100 THINKING decoding chunk=78.29 t/s avg=77.85 t/s 1.285s
+1204 08:17:04 ds4-server: chat ctx=13005..13055:50 gen=150 THINKING decoding chunk=78.33 t/s avg=78.01 t/s 1.923s
+1204 08:17:05 ds4-server: chat ctx=13055..13105:50 gen=200 THINKING decoding chunk=78.36 t/s avg=78.10 t/s 2.561s
+1204 08:17:05 ds4-server: chat ctx=13105..13155:50 gen=250 THINKING decoding chunk=78.38 t/s avg=78.15 t/s 3.199s
+1204 08:17:05 ds4-server: chat ctx=13155..13161:6 gen=256 THINKING decoding chunk=78.26 t/s avg=78.16 t/s 3.276s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:17:05 ds4-server: chat ctx=0..12905:12905 gen=256 THINKING finish=length 9.271s
+1204 08:17:05 ds4-server: live kv cache miss live=13161 prompt=12952 common=64 vision=match reason=token-mismatch
+1204 08:17:05 ds4-server: chat ctx=0..12952:12952 prompt start
+1204 08:17:09 ds4-server: chat ctx=0..12952:12952 prefill chunk 8192/12952 (63.2%) chunk=0.00 t/s avg=2139.94 t/s 3.828s
+1204 08:17:11 ds4-server: chat ctx=0..12952:12952 prefill chunk 12952/12952 (100.0%) chunk=2277.11 t/s avg=2188.39 t/s 5.919s
+1204 08:17:11 ds4-server: chat ctx=0..12952:12952 prompt done 5.919s
+1204 08:17:12 ds4-server: chat ctx=12952..13002:50 gen=50 THINKING decoding chunk=77.22 t/s avg=77.22 t/s 0.647s
+1204 08:17:13 ds4-server: chat ctx=13002..13052:50 gen=100 THINKING decoding chunk=78.29 t/s avg=77.75 t/s 1.286s
+1204 08:17:13 ds4-server: chat ctx=13052..13102:50 gen=150 THINKING decoding chunk=78.26 t/s avg=77.92 t/s 1.925s
+1204 08:17:14 ds4-server: chat ctx=13102..13152:50 gen=200 THINKING decoding chunk=78.34 t/s avg=78.03 t/s 2.563s
+1204 08:17:14 ds4-server: chat ctx=13152..13202:50 gen=250 THINKING decoding chunk=78.29 t/s avg=78.08 t/s 3.202s
+1204 08:17:15 ds4-server: chat ctx=13202..13208:6 gen=256 THINKING decoding chunk=78.07 t/s avg=78.08 t/s 3.279s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:17:15 ds4-server: chat ctx=0..12952:12952 gen=256 THINKING finish=length 9.197s
+1204 08:17:15 ds4-server: live kv cache miss live=13208 prompt=12958 common=72 vision=match reason=token-mismatch
+1204 08:17:15 ds4-server: chat ctx=0..12958:12958 prompt start
+1204 08:17:18 ds4-server: chat ctx=0..12958:12958 prefill chunk 8192/12958 (63.2%) chunk=0.00 t/s avg=2138.52 t/s 3.831s
+1204 08:17:20 ds4-server: chat ctx=0..12958:12958 prefill chunk 12958/12958 (100.0%) chunk=2273.86 t/s avg=2186.39 t/s 5.927s
+1204 08:17:20 ds4-server: chat ctx=0..12958:12958 prompt done 5.927s
+1204 08:17:21 ds4-server: chat ctx=12958..13008:50 gen=50 THINKING decoding chunk=77.33 t/s avg=77.33 t/s 0.647s
+1204 08:17:22 ds4-server: chat ctx=13008..13058:50 gen=100 THINKING decoding chunk=78.27 t/s avg=77.80 t/s 1.285s
+1204 08:17:22 ds4-server: chat ctx=13058..13108:50 gen=150 THINKING decoding chunk=78.27 t/s avg=77.96 t/s 1.924s
+1204 08:17:23 ds4-server: chat ctx=13108..13158:50 gen=200 THINKING decoding chunk=77.62 t/s avg=77.87 t/s 2.568s
+1204 08:17:24 ds4-server: chat ctx=13158..13208:50 gen=250 THINKING decoding chunk=78.26 t/s avg=77.95 t/s 3.207s
+1204 08:17:24 ds4-server: chat ctx=13208..13214:6 gen=256 THINKING decoding chunk=78.45 t/s avg=77.96 t/s 3.284s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:17:24 ds4-server: chat ctx=0..12958:12958 gen=256 THINKING finish=length 9.211s
+1204 08:17:24 ds4-server: live kv cache miss live=13214 prompt=12908 common=72 vision=match reason=token-mismatch
+1204 08:17:24 ds4-server: chat ctx=0..12908:12908 prompt start
+1204 08:17:28 ds4-server: chat ctx=0..12908:12908 prefill chunk 8192/12908 (63.5%) chunk=0.00 t/s avg=2134.85 t/s 3.837s
+1204 08:17:30 ds4-server: chat ctx=0..12908:12908 prefill chunk 12908/12908 (100.0%) chunk=2173.76 t/s avg=2148.90 t/s 6.007s
+1204 08:17:30 ds4-server: chat ctx=0..12908:12908 prompt done 6.007s
+1204 08:17:30 ds4-server: chat ctx=12908..12958:50 gen=50 THINKING decoding chunk=77.16 t/s avg=77.16 t/s 0.648s
+1204 08:17:31 ds4-server: chat ctx=12958..13008:50 gen=100 THINKING decoding chunk=78.18 t/s avg=77.66 t/s 1.288s
+1204 08:17:32 ds4-server: chat ctx=13008..13058:50 gen=150 THINKING decoding chunk=78.30 t/s avg=77.88 t/s 1.926s
+1204 08:17:32 ds4-server: chat ctx=13058..13108:50 gen=200 THINKING decoding chunk=78.33 t/s avg=77.99 t/s 2.565s
+1204 08:17:33 ds4-server: chat ctx=13108..13158:50 gen=250 THINKING decoding chunk=78.25 t/s avg=78.04 t/s 3.203s
+1204 08:17:33 ds4-server: chat ctx=13158..13164:6 gen=256 THINKING decoding chunk=77.79 t/s avg=78.03 t/s 3.281s
+ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasoning
+1204 08:17:33 ds4-server: chat ctx=0..12908:12908 gen=256 THINKING finish=length 9.288s
+1204 08:17:33 ds4-server: shutdown requested, draining requests
