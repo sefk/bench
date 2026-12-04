@@ -397,6 +397,33 @@ class PreloadTests(unittest.TestCase):
             bench.preload("qwen/qwen3.6-27b@8bit", 32768)
 
 
+class StreamRequestTests(unittest.TestCase):
+    """The first generated token counts whatever field the thinking arrives in."""
+
+    def stream(self, deltas):
+        lines = [("data: " + json.dumps({"model": "m", "choices": [{"delta": d}]}) + "\n").encode()
+                 for d in deltas] + [b"data: [DONE]\n"]
+
+        class Resp:
+            def __enter__(self): return iter(lines)
+            def __exit__(self, *a): return False
+
+        saved = bench.urllib.request.urlopen
+        bench.urllib.request.urlopen = lambda *a, **k: Resp()
+        try:
+            return bench.stream_request("http://x", {"model": "m"})
+        finally:
+            bench.urllib.request.urlopen = saved
+
+    def test_harmony_reasoning_field_is_generated_text(self):
+        out = self.stream([{"reasoning": "The"}, {"reasoning": " user"}, {"content": "Hi"}])
+        self.assertEqual(out["text"], "The userHi")
+
+    def test_reasoning_content_and_content(self):
+        out = self.stream([{"role": "assistant"}, {"reasoning_content": "a"}, {"content": "b"}])
+        self.assertEqual(out["text"], "ab")
+
+
 class EngineTests(unittest.TestCase):
     def test_split_target(self):
         self.assertEqual(bench.split_target("qwen/qwen3.6-27b@4bit"), ("lmstudio", "qwen/qwen3.6-27b@4bit"))

@@ -653,7 +653,10 @@ def stream_request(url, payload):
                 # still generated tokens and still the ones the server counts,
                 # so decode rate and ttft must include them or the benchmark
                 # measures nothing and disagrees with its own history.
-                piece = delta.get("content") or delta.get("reasoning_content")
+                # gpt-oss (harmony) arrives as `reasoning` instead; missing it
+                # put the "first token" at the end of a long-prompt run.
+                piece = (delta.get("content") or delta.get("reasoning_content")
+                         or delta.get("reasoning"))
                 if piece:
                     # First generated token, not the first SSE event: the
                     # opening chunk carries only the assistant role and would
