@@ -14,7 +14,7 @@ Measured 2026-08-19, Mac Studio M1 Max, 64 GB. Model under test:
 | | Device | Sequential read (cache bypassed) |
 |---|---|---|
 | Internal | Apple SSD AP1024R (NVMe) | ~~6.60 GB/s~~ (not re-measured) |
-| `ext1` | Crucial X9 (CT2000X9SSD9), USB 10 Gb/s, APFS, 1.8 TB | ~~3.46 GB/s~~ **0.30–0.44 GB/s** (2026-12-04, M5 Ultra) |
+| `ext1` | Crucial X9 (CT2000X9SSD9), USB 10 Gb/s, APFS, 1.8 TB | ~~3.46 GB/s~~ **~0.92 GB/s** link ceiling, 0.6–0.7 GB/s for one sequential reader (2026-12-04, M5 Ultra) |
 
 The original method read one file three times with `F_NOCACHE` (`fcntl` 48)
 and took the median. That does not keep the cache out of the path: `F_NOCACHE`
@@ -88,9 +88,8 @@ real and survives; it buys that with roughly half the decode rate.
 - Single cold-load measurement per location, not a median.
 - ~~`ext1` is USB-attached but fast (3.46 GB/s, so an NVMe enclosure on a
   high-speed port).~~ `ext1` is a 10 Gb/s USB drive, and on the M5 Ultra it
-  reads at 0.30–0.44 GB/s. At that rate the read alone for 15 GB is 35–50 s,
-  so a cold load from `ext1` today costs far more than the six seconds measured
-  on the M1 Max. Inference is still unaffected.
+  tops out at about 0.92 GB/s, and one sequential reader gets 0.6–0.7 GB/s.
+  At that rate the read alone for 15 GB is 20–25 s. Inference is still unaffected.
 
 ## Correction (2026-12-04)
 
@@ -102,14 +101,40 @@ it. When given existing files, it refuses to read any of them twice.
 | Disk | Link | Trials (GB/s) | Median |
 |---|---|---|---|
 | Internal (M5 Ultra) | NVMe | 9.47, 9.56, 9.52 | **9.52 GB/s** |
-| `ext1`, Crucial X9 CT2000X9SSD9 | USB 10 Gb/s | 0.38, 0.30, 0.44 | **0.38 GB/s** |
+| `ext1`, Crucial X9 CT2000X9SSD9 | USB 10 Gb/s | see below | **~0.92 GB/s** ceiling |
 
-Single cold reads of existing model files agreed: internal 9.88 GB/s, `ext1`
-0.40 and 0.59 GB/s.
+A single cold read of an existing model file agreed on the internal disk:
+9.88 GB/s.
 
 Re-reading the same file with the old method showed the bug directly: `ext1`
 went 0.50 → 1.88 → 4.84 GB/s over three trials, and the internal disk reached
 15.8 GB/s. The old median of three was mostly cache.
 
-`ext1` measures below its ~1 GB/s rating on this machine. That may be the port
-or the drive's own controller; it hasn't been looked into.
+### `ext1` is shared, and that was most of its "slowness"
+
+The first `ext1` re-measurement gave 0.30–0.44 GB/s, well under the drive's
+~1 GB/s rating. The drive was not the cause. It holds the model library, and
+other sessions were loading models from it at the same time (LM Studio's
+`llama-server` with `gpt-oss-120b`, then `ds4-serve` with
+`Qwen3.8-Flash-Next-Q4`), so the benchmark got only part of the bandwidth.
+
+Ruled out:
+- **Connection.** The drive is plugged directly into a built-in port at
+  10 Gb/s, with no hub.
+- **Driver.** It uses the UAS driver (`IOUSBMassStorageUASDriver`), not the
+  slower BOT fallback.
+
+Measured with `iostat -d disk6`:
+- **One loader alone:** `llama-server` and `ds4-serve` each read at
+  655–707 MB/s, in 512 KB transfers.
+- **Several readers at once:** the drive held a steady **915–927 MB/s**. That
+  is the practical ceiling of a 10 Gb/s USB link, so the drive itself is fine.
+  The ~1,050 MB/s rating is the usual best-case marketing figure.
+- **More parallel streams help:** one benchmark stream got about 0.6 GB/s,
+  and 4–8 streams got 0.84–0.90 GB/s.
+
+To measure `ext1` cleanly, check that `iostat -d -w 1 disk6` reads ~0 MB/s
+first, and that no model server is loading from it.
+
+The volume is also 92% full. For a QLC drive like the X9, that mainly slows
+large writes, not reads.

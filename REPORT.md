@@ -280,7 +280,7 @@ so the practical advice is identical whether or not you care about watts.
 Measured 2026-08-19, `qwen3.8-27b` MLX 4-bit (14.98 GiB), internal NVMe vs a
 USB SSD (`ext1`). The disk speeds first reported here, 6.60 and 3.46 GB/s, were
 cache-inflated. Re-measured 2026-12-04 on the M5 Ultra: internal 9.5 GB/s,
-`ext1` 0.38 GB/s (a 10 Gb/s USB drive). See `results/2026-08-19/external-disk.md`.
+`ext1` ~0.92 GB/s, the ceiling of its 10 Gb/s USB link (0.6–0.7 GB/s for one sequential reader). See `results/2026-08-19/external-disk.md`.
 
 | Location | Cold load | Decode | Prefill | TTFT |
 |---|---|---|---|---|
@@ -288,13 +288,13 @@ cache-inflated. Re-measured 2026-12-04 on the M5 Ultra: internal 9.5 GB/s,
 | `ext1` | 24 s | 18.5 tok/s | 89 | 29.10 s |
 
 Once loaded the disk is irrelevant — weights live in unified memory and every
-inference metric is identical within noise. Cold load is 1.3× slower, not the
-1.9× the raw disk gap suggests, because loading is mostly MLX setup and GPU
+inference metric is identical within noise. Cold load is 1.3× slower, far less
+than the raw disk gap, because loading is mostly MLX setup and GPU
 upload rather than I/O: internal cold (18.4 s) and internal *warm* (18.1 s)
 differ by 0.3 s, so the read is ~2% of the total. Practical cost on the M1 Max:
 **~6 s per cold load, once per model per session.** At `ext1`'s real
-0.38 GB/s on the M5 Ultra, the read alone for 15 GB is about 40 s, so that
-figure no longer holds there.
+0.6–0.7 GB/s on the M5 Ultra, the read alone for 15 GB is 20–25 s, so that
+figure is a lower bound there.
 
 ## Practical takeaways
 
