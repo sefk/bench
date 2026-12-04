@@ -315,6 +315,11 @@ class LmsEngineTests(unittest.TestCase):
         self.assertEqual(bench.lms_engine_of("qwen/qwen3.8-27b", self.PS), "mlx-llm")
         self.assertEqual(bench.lms_engine_of("qwen/qwen3.8-flash-next@ud-q5_k_xl", self.PS), "splash")
 
+    def test_a_key_that_names_its_variant_matches_itself(self):
+        ps = json.dumps([{"modelKey": "qwen3.8-flash-next@q5_k_xl",
+                          "identifier": "qwen3.8-flash-next@q5_k_xl", "engine": "llama.cpp"}])
+        self.assertEqual(bench.lms_engine_of("qwen3.8-flash-next@q5_k_xl", ps), "llama.cpp")
+
     def test_unknown_or_unreadable_is_none(self):
         self.assertIsNone(bench.lms_engine_of("openai/gpt-oss-20b", self.PS))
         self.assertIsNone(bench.lms_engine_of("x", "not json"))

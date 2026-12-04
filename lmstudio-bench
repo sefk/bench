@@ -186,6 +186,7 @@ def lms_engine_of(model, ps_json=None):
     base = model.split("@", 1)[0]
     for match in (
         lambda m: m.get("selectedVariant") == model,
+        lambda m: model in (m.get("modelKey"), m.get("identifier")),
         lambda m: base in (m.get("modelKey"), m.get("identifier")),
     ):
         for m in resident:
@@ -201,6 +202,36 @@ def engine_name(backend, lms_engine):
             if lms_engine.startswith(name):
                 return name
     return backend
+
+
+def preload(model, context_length):
+    """Load `model` with an explicit context, for a run with --no-unload.
+
+    A model LM Studio loads on demand gets its default context, 8,192 tokens,
+    and llama.cpp rejects a longer prompt outright ("exceeds the available
+    context size") -- which is why a 16k row returns nothing. Loading it
+    first with -c avoids that. `lms load` cannot pick a variant of a
+    staff-pick model, so the resident build is checked against the one asked
+    for, as the served-model check does for JIT loads.
+    """
+    unload_all()
+    out = subprocess.run(
+        [LMS_BIN, "load", model, "-c", str(context_length), "-y"],
+        capture_output=True, text=True, timeout=1800,
+    )
+    ps = lms("ps", "--json")
+    try:
+        resident = json.loads(ps) if ps else []
+    except json.JSONDecodeError:
+        resident = []
+    for m in resident:
+        if model in (m.get("selectedVariant"), m.get("modelKey"), m.get("identifier")):
+            return m.get("contextLength")
+    raise RuntimeError(
+        f"lms load {model} -c {context_length} did not leave that build resident "
+        f"(resident: {[m.get('selectedVariant') or m.get('modelKey') for m in resident]}): "
+        + (out.stderr or out.stdout).strip()[-200:]
+    )
 
 
 def unload_all(settle=30):
@@ -726,7 +757,8 @@ def one_run(model, prompt, max_tokens, backend="lmstudio"):
     }
 
 
-def bench_model(target, sizes, runs, max_tokens, verbose, unload=True, power=None):
+def bench_model(target, sizes, runs, max_tokens, verbose, unload=True, power=None,
+                context_length=None):
     """Benchmark one target across prompt sizes. Yields a result row per size."""
     backend, model = split_target(target)
     print(f"\n{target}", file=sys.stderr)
@@ -838,6 +870,9 @@ def bench_model(target, sizes, runs, max_tokens, verbose, unload=True, power=Non
             "backend": backend,
             "engine": engine,
             "lms_engine": lms_engine,
+            # The context the model was loaded with, when the caller set one
+            # (--context-length); None means LM Studio's on-demand default.
+            "context_length": context_length,
             "machine": MACHINE,
             "temperature": TEMPERATURE,
             "gpu_wired_limit_mb": GPU_WIRED_LIMIT_MB,
@@ -976,6 +1011,12 @@ def main():
         "variant like qwen/qwen3.6-27b@4bit)",
     )
     parser.add_argument(
+        "--context-length", type=int, metavar="N",
+        help="load each LM Studio model with an N-token context before timing "
+        "it, instead of letting LM Studio load it on demand at its 8,192-token "
+        "default, which rejects the 16k prompt. Implies --no-unload per model",
+    )
+    parser.add_argument(
         "--engine",
         help="file rows under this engine name instead of the detected one. "
         "For a load the caller made with options this tool cannot see, e.g. "
@@ -1026,9 +1067,18 @@ def main():
 
     rows = []
     for model in models:
+        context = None
+        if args.context_length and split_target(model)[0] == "lmstudio":
+            try:
+                context = preload(model, args.context_length)
+            except RuntimeError as exc:
+                print(f"\n{model}\n  SKIPPED -- {exc}", file=sys.stderr)
+                continue
+            print(f"loaded {model} with a {context}-token context", file=sys.stderr)
         for row in bench_model(
             model, sizes, args.runs, args.max_tokens, args.verbose,
-            unload=not args.no_unload, power=power,
+            unload=not args.no_unload and context is None, power=power,
+            context_length=context,
         ):
             if args.label:
                 row["model"] = args.label
