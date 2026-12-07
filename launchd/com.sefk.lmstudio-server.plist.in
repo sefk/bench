@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.sefk.lmstudio-server</string>
+
+	<!-- Rendered and loaded by bin/deploy-lmstudio as a system LaunchDaemon, so
+	     LM Studio's server is up at boot with nobody logged in. It runs as the
+	     user, whose ~/.lmstudio holds the models. bin/lmstudio-serve exits once
+	     the server is up; StartInterval re-checks it every 5 minutes. Do not
+	     install by hand. -->
+	<key>UserName</key>
+	<string>@USER@</string>
+	<key>GroupName</key>
+	<string>@GROUP@</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>@ROOT@/bin/lmstudio-serve</string>
+	</array>
+
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>@HOME@</string>
+		<key>PATH</key>
+		<string>@HOME@/.lmstudio/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>LMS_PORT</key>
+		<string>@PORT@</string>
+	</dict>
+
+	<key>StandardOutPath</key>
+	<string>@LOG@</string>
+	<key>StandardErrorPath</key>
+	<string>@LOG@</string>
+</dict>
+</plist>

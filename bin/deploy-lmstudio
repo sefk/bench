@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Install (or update) com.sefk.lmstudio-server: a system LaunchDaemon, run as
+# this user, that starts LM Studio's headless daemon and its server on
+# 127.0.0.1:1234 at boot (no login needed) and re-checks every 5 minutes.
+# Samwise's lmstudio mode depends on it. Needs sudo for the install.
+#
+#   bin/deploy-lmstudio            render the plist, (re)load, wait for the server
+#   bin/deploy-lmstudio --remove   unload and delete the daemon
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LABEL=com.sefk.lmstudio-server
+LOG="$HOME/Library/Logs/lmstudio-server.log"
+DEST="/Library/LaunchDaemons/$LABEL.plist"
+PORT=1234
+SYS=system
+
+# bootout is asynchronous; bootstrap fails with "5: Input/output error" until it finishes.
+unload() {
+  sudo launchctl bootout "$SYS/$LABEL" 2>/dev/null || true
+  for _ in $(seq 1 60); do
+    launchctl print "$SYS/$LABEL" >/dev/null 2>&1 || return 0
+    sleep 0.5
+  done
+}
+
+if [ "${1:-}" = "--remove" ]; then
+  sudo -v
+  unload
+  sudo rm -f "$DEST"
+  echo "removed $LABEL"
+  exit 0
+fi
+
+[ -x "$HOME/.lmstudio/bin/lms" ] || { echo "no lms in ~/.lmstudio/bin; open LM Studio once" >&2; exit 1; }
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+sed -e "s|@ROOT@|$ROOT|g" -e "s|@LOG@|$LOG|g" -e "s|@HOME@|$HOME|g" \
+    -e "s|@USER@|$(id -un)|g" -e "s|@GROUP@|$(id -gn)|g" -e "s|@PORT@|$PORT|g" \
+    "$ROOT/launchd/$LABEL.plist.in" > "$tmp"
+plutil -lint "$tmp" >/dev/null
+
+sudo -v
+unload
+mkdir -p "$(dirname "$LOG")"
+sudo install -o root -g wheel -m 644 "$tmp" "$DEST"
+sudo launchctl bootstrap "$SYS" "$DEST"
+
+for _ in $(seq 1 60); do
+  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/v1/models" 2>/dev/null; then
+    echo "$LABEL up: LM Studio server on 127.0.0.1:$PORT (log: $LOG)"
+    exit 0
+  fi
+  sleep 1
+done
+echo "LM Studio server did not answer on port $PORT; see $LOG" >&2
+tail -n 20 "$LOG" >&2 || true
+exit 1

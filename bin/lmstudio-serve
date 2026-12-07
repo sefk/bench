@@ -1,0 +1,11 @@
+#!/bin/sh
+# Make sure LM Studio's headless daemon (llmster) is up and its OpenAI-compatible
+# server answers on 127.0.0.1:$LMS_PORT. Safe to re-run: both steps are no-ops
+# when already done, and if the LM Studio app is open the daemon is the app.
+# Run at boot and every few minutes by com.sefk.lmstudio-server (bin/deploy-lmstudio).
+set -eu
+lms=${LMS:-"$HOME/.lmstudio/bin/lms"}
+port=${LMS_PORT:-1234}
+echo "$(date '+%F %T') lmstudio-serve"
+"$lms" daemon up
+"$lms" server start --port "$port"

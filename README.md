@@ -440,6 +440,24 @@ Requests are matched in order, which is right for the default single-slot
 server. With `--batched-session` the log interleaves requests and the table
 will mix them up.
 
+## Serving: the LM Studio server
+
+Samwise's `lmstudio` mode needs LM Studio's server on **port 1234**, and LM
+Studio's own "run on login" waits for a login. So `com.sefk.lmstudio-server`, a
+system LaunchDaemon that runs as me, starts it at boot instead: `bin/lmstudio-serve`
+runs `lms daemon up` (the headless llmster daemon, or nothing if the app is
+already open) and `lms server start --port 1234`, then exits. launchd runs it
+again every 5 minutes, so a stopped server, or one that came up before
+`/Volumes/ext1` was mounted, gets put back. That also means quitting LM Studio
+brings llmster back within 5 minutes; unload the daemon to keep it down.
+Models load on first request (JIT), so nothing has to be preloaded.
+
+```sh
+bin/deploy-lmstudio            # install or update the daemon (sudo), wait for the server
+bin/deploy-lmstudio --remove   # uninstall
+tail -f ~/Library/Logs/lmstudio-server.log
+```
+
 ## Tests
 
 ```sh
