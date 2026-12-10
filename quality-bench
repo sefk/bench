@@ -800,8 +800,22 @@ def lms_engine_of(model):
     return None
 
 
-def unload_lmstudio():
-    """Only one large model fits in 64 GB; a second trips an HTTP 400."""
+def unload_lmstudio(keep=None):
+    """Only one large model fits in 64 GB; a second trips an HTTP 400.
+
+    `keep` is an LM Studio identifier that the caller loaded on purpose (with a
+    context length and a variant JIT loading cannot choose). When it is already
+    resident nothing is unloaded: draining LM Studio would discard that load,
+    JIT-reload the model at its default 262,144-token context, and evict the
+    small utility model that other jobs depend on.
+    """
+    if keep:
+        try:
+            ps = subprocess.run(["lms", "ps", "--json"], capture_output=True, text=True, timeout=30)
+            if any(m.get("identifier") == keep for m in json.loads(ps.stdout)):
+                return
+        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError):
+            pass
     subprocess.run(
         ["lms", "unload", "--all"], capture_output=True, check=False
     )
@@ -1173,7 +1187,7 @@ def main():
             if backend == "fm":
                 ensure_fm_server()
             else:
-                unload_lmstudio()
+                unload_lmstudio(keep=served_model if backend == "lmstudio" else None)
 
             # Keyed by machine too: a file carried over from another Mac
             # holds that Mac's answers, not a head start on this one.

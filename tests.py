@@ -995,6 +995,38 @@ ds4-server: thinking not closed, ignoring incomplete Qwen tool calls in reasonin
         self.assertIsNone(ds4mon.parse_footprint("footprint: no such process"))
 
 
+class UnloadKeepTests(unittest.TestCase):
+    """quality-bench must not drain LM Studio when the target was loaded on purpose."""
+
+    def setUp(self):
+        self.qb = load_script("quality-bench")
+        self.calls = []
+        self.resident = [{"identifier": "qwen3.8-flash-next"}, {"identifier": "qwen/qwen4-35b-a3b"}]
+
+        def fake_run(cmd, **kw):
+            self.calls.append(cmd[1])
+            out = json.dumps(self.resident) if cmd[1] == "ps" else ""
+            return type("R", (), {"stdout": out, "returncode": 0})()
+
+        self._real = self.qb.subprocess.run
+        self.qb.subprocess.run = fake_run
+
+    def tearDown(self):
+        self.qb.subprocess.run = self._real
+
+    def test_resident_target_is_left_alone(self):
+        self.qb.unload_lmstudio(keep="qwen3.8-flash-next")
+        self.assertNotIn("unload", self.calls)
+
+    def test_missing_target_still_drains(self):
+        self.qb.unload_lmstudio(keep="gpt-oss-120b")
+        self.assertIn("unload", self.calls)
+
+    def test_no_keep_drains_as_before(self):
+        self.qb.unload_lmstudio()
+        self.assertEqual(self.calls, ["unload"])
+
+
 def time_year(ts):
     import datetime as dt
     return dt.datetime.fromtimestamp(ts).year
