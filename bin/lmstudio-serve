@@ -1,11 +1,17 @@
 #!/bin/sh
 # Make sure LM Studio's headless daemon (llmster) is up and its OpenAI-compatible
-# server answers on 127.0.0.1:$LMS_PORT. Safe to re-run: both steps are no-ops
-# when already done, and if the LM Studio app is open the daemon is the app.
+# server answers on 127.0.0.1:$LMS_PORT. Safe to re-run: if the LM Studio app is
+# open the daemon is the app, and the server is only started when it doesn't answer.
+# `lms server start` restarts a running server, dropping every request in flight
+# (long local-model answers were cut off every 5 minutes), so never run it blindly.
 # Run at boot and every few minutes by com.sefk.lmstudio-server (bin/deploy-lmstudio).
 set -eu
 lms=${LMS:-"$HOME/.lmstudio/bin/lms"}
 port=${LMS_PORT:-1234}
 echo "$(date '+%F %T') lmstudio-serve"
 "$lms" daemon up
-"$lms" server start --port "$port"
+if curl -sf -m 10 "http://127.0.0.1:$port/v1/models" >/dev/null; then
+  echo "server already answering on $port"
+else
+  "$lms" server start --port "$port"
+fi

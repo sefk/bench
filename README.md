@@ -446,7 +446,9 @@ Samwise's `lmstudio` mode needs LM Studio's server on **port 1234**, and LM
 Studio's own "run on login" waits for a login. So `com.sefk.lmstudio-server`, a
 system LaunchDaemon that runs as me, starts it at boot instead: `bin/lmstudio-serve`
 runs `lms daemon up` (the headless llmster daemon, or nothing if the app is
-already open) and `lms server start --port 1234`, then exits. launchd runs it
+already open) and, only if nothing answers on the port, `lms server start --port
+1234`, then exits. (`lms server start` restarts a running server and drops any
+request in flight, so it must not run while the server is up.) launchd runs it
 again every 5 minutes, so a stopped server, or one that came up before
 `/Volumes/ext1` was mounted, gets put back. That also means quitting LM Studio
 brings llmster back within 5 minutes; unload the daemon to keep it down.
