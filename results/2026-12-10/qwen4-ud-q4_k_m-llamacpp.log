@@ -1,0 +1,5 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+unsloth/qwen4-35b-a3b
+  LM Studio runtime: llama.cpp
+  warmed up in 5 runs: 96.5 -> 96.9 tok/s

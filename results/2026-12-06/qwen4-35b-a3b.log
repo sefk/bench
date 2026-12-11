@@ -1,0 +1,6 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+loaded qwen/qwen4-35b-a3b with a 32768-token context
+
+qwen/qwen4-35b-a3b
+  LM Studio runtime: llama.cpp
+  warmed up in 5 runs: 156.8 -> 163.0 tok/s

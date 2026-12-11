@@ -1,0 +1,16 @@
+=== 00:21:00 start
+=== 00:21:00 A1 splash serve
+=== 00:23:41 A1 splash ready; speed
+=== 00:24:07 A1 splash quality
+=== 00:25:00 WATCHDOG: qwen4 not loaded; loading (ps: )
+=== 00:29:10 A2 lm studio baseline, same file
+=== 00:30:48 C gpt-oss-120b speed
+=== 00:32:30 C MLX spot-check qwen3.6-27b@4bit
+=== 00:33:03 WATCHDOG: qwen4 not loaded; loading (ps: IDENTIFIER qwen/qwen3.6-27b@4bit )
+=== 00:35:23 B Q8 code resume, 21277s until 06:30
+=== 00:35:23 B Q8 loaded, context []
+=== 00:37:06 WATCHDOG: qwen4 not loaded; loading (ps: IDENTIFIER qwen3.8-flash-next )
+=== 06:30:00 B Q8 code exit 124
+=== 06:30:00 all done
+.tmp/overnight-1210.sh: line 35: 88110 Terminated: 15          watchdog
+=== 06:30:07 cleanup done (wrgpt-buddy unpaused, qwen4 resident)

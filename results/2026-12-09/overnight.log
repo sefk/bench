@@ -1,0 +1,4 @@
+=== 22:00:14 start
+=== 22:00:14 Q8 code, resume
+.tmp/overnight-1209.sh: line 9: 55473 Terminated: 15          timeout "$deadline" ./quality-bench lmstudio:qwen3.8-flash-next --label qwen3.8-flash-next@q8_0 --task code --max-tokens 16384 -o $OUT/quality-code-16k.jsonl > $OUT/quality-code-flash-next-q8_0-resume.log 2>&1
+=== 00:13:49 cleanup done (wrgpt-buddy unpaused, qwen4 resident)

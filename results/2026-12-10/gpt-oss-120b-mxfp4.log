@@ -1,0 +1,6 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+gpt-oss-120b
+  LM Studio runtime: llama.cpp
+  warmed up in 5 runs: 128.8 -> 129.0 tok/s
+  16000tok run 2: failed -- no completion tokens reported or counted

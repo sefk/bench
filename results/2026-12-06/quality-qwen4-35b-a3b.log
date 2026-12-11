@@ -1,0 +1,36 @@
+
+=== lmstudio:qwen/qwen4-35b-a3b [effort-low] 750 items (0 already done) ===
+  25/750  100.0% correct  1.07s/item  ~13m left
+  50/750  100.0% correct  1.07s/item  ~12m left
+  75/750  98.7% correct  1.06s/item  ~12m left
+  100/750  98.0% correct  1.10s/item  ~12m left
+  125/750  97.6% correct  1.18s/item  ~12m left
+  150/750  96.7% correct  1.18s/item  ~12m left
+  175/750  94.9% correct  1.16s/item  ~11m left
+  200/750  95.5% correct  1.13s/item  ~10m left
+  225/750  95.6% correct  1.13s/item  ~10m left
+  250/750  96.0% correct  1.12s/item  ~9m left
+  275/750  95.3% correct  1.10s/item  ~9m left
+  300/750  94.3% correct  1.08s/item  ~8m left
+  325/750  94.5% correct  1.06s/item  ~8m left
+  350/750  93.1% correct  1.10s/item  ~7m left
+  375/750  93.1% correct  1.09s/item  ~7m left
+  400/750  93.0% correct  1.07s/item  ~6m left
+  425/750  92.9% correct  1.08s/item  ~6m left
+  450/750  92.7% correct  1.08s/item  ~5m left
+  475/750  92.0% correct  1.07s/item  ~5m left
+  500/750  91.6% correct  1.06s/item  ~4m left
+  525/750  91.2% correct  1.06s/item  ~4m left
+  550/750  91.1% correct  1.06s/item  ~4m left
+  575/750  90.6% correct  1.07s/item  ~3m left
+  600/750  90.7% correct  1.07s/item  ~3m left
+  625/750  90.7% correct  1.06s/item  ~2m left
+  650/750  90.6% correct  1.05s/item  ~2m left
+  675/750  90.7% correct  1.03s/item  ~1m left
+  700/750  90.3% correct  1.02s/item  ~1m left
+  725/750  89.9% correct  1.02s/item  ~0m left
+  750/750  90.1% correct  1.01s/item  ~0m left
+
+model                              mode        gsm8k    mmlu    code            composite  ref  trunc
+-----------------------------------------------------------------------------------------------------
+qwen/qwen4-35b-a3b                 effort-low   96.0%   87.2%       -    90.1% [87.8-92.1]    0     10

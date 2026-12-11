@@ -770,3 +770,52 @@ Noted from DwarfStar's hardware guide: it recommends DeepSeek V4 Flash Q2
 tier, with Qwen3.8 Q4 and GLM 5.3 Flash Q2 as the other resident options and
 V4.1 Q2 streaming from SSD; Qwen3.8 Q2 is its 64 GB pick. Its DeepSeek quality
 at 2-bit is unmeasured here.
+
+### 2026-12-06 to 12-10 — The M5 Ultra's two models, and Splash
+
+Everything moved to LM Studio on the M5 Ultra (256 GB) and to a Thunderbolt SSD
+(about 5.9 GB/s against the USB disk's 0.96); ds4 was dropped and its packs
+deleted. The two models are Qwen3.8 Flash-Next Q8_0 (Unsloth GGUF, 186 GB, the
+hard model) and Qwen4-35B-A3B (the utility model that stays resident). Raw data
+in `results/2026-12-06/`, `2026-12-09/` and `2026-12-10/`.
+
+| Model, engine | Decode tok/s at 60 / 900 / 3.3k / 13k tokens | Composite (GSM8K + MMLU) |
+|---|---|---|
+| Flash-Next Q8_0, llama.cpp | 56 / 54 / 55 / 54 | 87.5% [84.9-89.6] |
+| Qwen4-35B-A3B community Q4_K_M, llama.cpp + MTP | 152 / 125 / 120 / 127 | 90.1% [87.8-92.1] |
+| Qwen4-35B-A3B Unsloth UD-Q4_K_M, llama.cpp | 96 / 95 / 95 / 93 | 88.0% [85.5-90.1] |
+| the same file, Splash 1.8.0 in LM Studio | 476 / 378 / 345 / 330 | 88.7% [86.2-90.7] |
+| the same file, standalone `splash serve` | 460 / 346 / 298 / 236 | 89.5% [87.1-91.5] |
+
+LiveCodeBench at 16k: Flash-Next Q8 63.4% over the first 153 of 175 problems,
+none truncated, about 222 s a problem (unfinished); Qwen4-35B-A3B 50.3% on all
+175, 57 of them cut off at the cap because it reasons for the whole budget.
+
+Learned:
+
+- **Disk speed changed nothing.** gpt-oss-120b and a Qwen3.6-27B MLX repeat their
+  2026-12-04 rows to within 1%; models that load fully into memory do not care.
+  Only load time moved (the 186 GB Q8 loads in about 20 s).
+- **Splash is 3.5-5x faster than llama.cpp on the same file** for Qwen4-35B-A3B,
+  and a 13k-token prompt reaches its first token in 1.6 s against 4.8 s, with no
+  accuracy cost (88.7% against 88.0%). Inco lists Flash-Next only as a Q2_0 GGUF
+  or 4-bit MLX, so the Q8 stays on llama.cpp. LM Studio needs the DFlash2 draft
+  (`incoai/Qwen4-35B-A3B-DFlash2`, 754 MB) in its model library before it will
+  offer Splash for a model; the runtime is 1.8.0, and 1.7.4 has no Qwen4.
+- **The Unsloth UD file reasons about 75% longer in LM Studio** at
+  `reasoning_effort=low` (146-147 tokens against 81-84 for the community file or
+  standalone Splash), so 27-32 MMLU answers hit the 1,024-token cap instead of
+  10-11, which is most of the three-point gap to 90.1%. It is the file or LM
+  Studio's effort handling, not the engine; open.
+- **The hard model needs the whole machine.** The 186 GB Q8 fits beside the
+  utility model and little else under the loading guardrail (`high`). wrgpt-buddy
+  now unloads everything but the utility model before it loads Flash-Next and
+  unloads it again after its answer.
+
+Harness bugs: `quality-bench` ran `lms unload --all` before every target. That
+discarded a deliberate 32k load of Q8 at 22:00 on 2026-12-09, JIT-reloaded it at
+its 262,144-token default (250-270 s a problem against 138 s earlier; cause not
+confirmed) and evicted the utility model. It now leaves LM Studio alone when its
+target is already resident. A second bug: both engines' quality rows used one
+label, so the resume key skipped the second run; give each engine its own output
+file. The Qwen4 template rejects the no-think prefill, so it runs at effort low.

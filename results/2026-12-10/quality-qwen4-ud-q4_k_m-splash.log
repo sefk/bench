@@ -1,0 +1,36 @@
+
+=== splash:qwen4-ud-q4km [effort-low] 750 items (0 already done) ===
+  25/750  100.0% correct  0.34s/item  ~4m left
+  50/750  98.0% correct  0.34s/item  ~4m left
+  75/750  97.3% correct  0.35s/item  ~4m left
+  100/750  97.0% correct  0.37s/item  ~4m left
+  125/750  96.8% correct  0.38s/item  ~4m left
+  150/750  96.0% correct  0.37s/item  ~4m left
+  175/750  94.9% correct  0.37s/item  ~4m left
+  200/750  95.0% correct  0.37s/item  ~3m left
+  225/750  95.1% correct  0.37s/item  ~3m left
+  250/750  95.6% correct  0.36s/item  ~3m left
+  275/750  95.3% correct  0.36s/item  ~3m left
+  300/750  94.7% correct  0.36s/item  ~3m left
+  325/750  94.8% correct  0.35s/item  ~2m left
+  350/750  93.7% correct  0.36s/item  ~2m left
+  375/750  93.3% correct  0.36s/item  ~2m left
+  400/750  93.2% correct  0.36s/item  ~2m left
+  425/750  92.7% correct  0.36s/item  ~2m left
+  450/750  92.4% correct  0.37s/item  ~2m left
+  475/750  92.0% correct  0.36s/item  ~2m left
+  500/750  91.8% correct  0.36s/item  ~2m left
+  525/750  91.6% correct  0.36s/item  ~1m left
+  550/750  90.9% correct  0.38s/item  ~1m left
+  575/750  90.4% correct  0.39s/item  ~1m left
+  600/750  90.0% correct  0.40s/item  ~1m left
+  625/750  90.2% correct  0.40s/item  ~1m left
+  650/750  90.0% correct  0.39s/item  ~1m left
+  675/750  89.9% correct  0.39s/item  ~0m left
+  700/750  89.7% correct  0.39s/item  ~0m left
+  725/750  89.5% correct  0.40s/item  ~0m left
+  750/750  89.5% correct  0.40s/item  ~0m left
+
+model                              mode        gsm8k    mmlu    code            composite  ref  trunc
+-----------------------------------------------------------------------------------------------------
+unsloth/qwen4-35b-a3b@ud-q4_k_m    effort-low   95.6%   86.4%       -    89.5% [87.1-91.5]    0     11

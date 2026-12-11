@@ -1,0 +1,6 @@
+
+=== lmstudio:unsloth/qwen4-35b-a3b [effort-low] 0 items (750 already done) ===
+
+model                              mode        gsm8k    mmlu    code            composite  ref  trunc
+-----------------------------------------------------------------------------------------------------
+unsloth/qwen4-35b-a3b@ud-q4_k_m    effort-low   95.6%   86.4%       -    89.5% [87.1-91.5]    0     11

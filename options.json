@@ -1,32 +1,38 @@
 {
   "_about": "The option space for running local models on this Mac, hand-maintained: which engines, models and harnesses exist as choices, what each use case needs, what has been tried, measured or ruled out, and which experiments would settle the open questions. Read by dashboard/bench/loader.py for the Configurations tab, which joins the measured rows under results/ onto the model x engine matrix here. Statuses: current (in daily use), measured (benchmarked here), tried (used, not benchmarked), untested, ruled-out, shelved. Nothing here is a measurement; the numbers are in results/ and REPORT.md.",
-  "updated": "2026-11-07",
+  "updated": "2026-12-10",
 
   "machine": {
-    "id": "M5 Max 128 GB",
-    "name": "MacBook Pro M5 Max, 40-core GPU, 128 GB",
-    "since": "2026-11-04",
-    "notes": "~614 GB/s. The M1 Max 64 GB (Mac Studio) is the previous machine; its rows stay in results/ as machine 'M1 Max 64 GB'. iogpu.wired_limit_mb is at the default (about 75% of RAM); every result row records it."
+    "id": "M5 Ultra 256 GB",
+    "name": "Apple M5 Ultra, 256 GB unified memory",
+    "since": "2026-12-03",
+    "notes": "Replaces the M5 Max 128 GB; that machine's rows stay in results/ under its own id, as do the M1 Max 64 GB rows. Models live on a Thunderbolt SSD, /Volumes/ext1/models, which has read about 5.9 GB/s since 2026-12-06 (the USB SSD before it did 0.96); no speed moved with it. LM Studio's model-loading guardrail is on 'high', so the 186 GB Flash-Next fits beside the small utility model and little else."
   },
 
   "current": {
-    "summary": "Qwen3.8 Flash-Next Q2 on ds4 with --mtp, as the com.sefk.ds4-server LaunchDaemon on :8765, serving every local client: Hermes (samwise), ssrename, wrgpt-buddy.",
-    "since": "2026-11-06",
-    "model": "qwen/qwen3.8-flash-next@iq2_xxs",
-    "engine": "ds4",
+    "summary": "Two models on LM Studio. Qwen4-35B-A3B (community Q4_K_M, llama.cpp with MTP) stays resident as the utility model for ssrename, paperless, samwise (Hermes) and westmarch. Qwen3.8 Flash-Next Q8_0 (186 GB, llama.cpp) is the hard model, loaded on demand by wrgpt-buddy and local-agent, which unload everything but the utility model first. Splash 1.8.0 runs the utility model about 3.5x faster and is being evaluated.",
+    "since": "2026-12-09",
+    "model": "qwen/qwen4-35b-a3b",
+    "engine": "lmstudio",
     "harnesses": ["hermes", "direct-api"],
     "problems": [
       {
         "id": "concurrency",
         "title": "No concurrency",
-        "detail": "ds4 runs one resident session unless started with --batched-session N. A second request, from a chat UI, a cron job or a parallel subagent, waits for the first to finish, and nothing has measured what N slots cost in memory or per-stream speed, or whether MTPLX's or llama.cpp's batching does better. Unmeasured on every engine here.",
+        "detail": "LM Studio loads models with 4 parallel slots by default, but nothing has measured what concurrent requests cost on either model. Several always-on jobs share the utility model, and wrgpt-buddy's Q8 load unloads everything but it, so jobs overlap in ways nobody has timed. Splash batches requests; Inco claims 357 tok/s aggregate at four concurrent on the 35B.",
         "experiments": ["concurrency-bench", "second-resident-model"]
       },
       {
         "id": "reliability",
         "title": "No reliability signal",
-        "detail": "Whether the daemon is up and answering is only visible by watching macmon and ds4mon, and ds4mon is not usable for the purpose. There is no health probe, no uptime record, and no alert when a request fails or the server restarts.",
+        "detail": "There is no health probe, uptime record or alert. A loaded model can vanish unnoticed: at 22:00 on 2026-12-09 quality-bench ran `lms unload --all`, which took the utility model with it, and nothing said so until a later job loaded it again.",
         "experiments": ["health-probe"]
+      },
+      {
+        "id": "utility-speed",
+        "title": "Utility model speed",
+        "detail": "Qwen4-35B-A3B decodes at 93-96 tok/s on llama.cpp from the Unsloth UD-Q4_K_M (125-152 from the community Q4_K_M with MTP). Under Splash the same file does 330-476 tok/s (2026-12-10), and a 13k-token prompt reaches its first token in 1.6 s instead of 4.8 s, with the same quality (88.7% against 88.0%). In LM Studio the UD file reasons about 75% longer at reasoning_effort=low than the community file or standalone Splash do, which truncates 27-32 MMLU answers instead of 10-11 and costs three points on MMLU.",
+        "experiments": ["utility-on-splash"]
       }
     ]
   },
@@ -43,9 +49,9 @@
         "structured output and tool calls that a Python client can rely on",
         "two or three requests at once without any of them failing"
       ],
-      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "direct-api"},
-      "why": "87.6% composite, the same as the 4-bit builds within the interval, at 42 GiB resident so there is 80 GB of headroom; 71-79 tok/s with --mtp; vision encoder loaded.",
-      "open": ["concurrency between these clients and samwise", "whether a smaller second model (gpt-oss-20b at ~12 GiB, 151 tok/s) should take the short classification jobs"]
+      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "direct-api"},
+      "why": "90.1% composite at reasoning_effort=low, 125-152 tok/s with MTP, vision, 37 GB resident so it stays loaded beside the 186 GB Flash-Next. ssrename, paperless and westmarch all use it.",
+      "open": ["Splash for it (utility-on-splash)", "concurrency between these clients (concurrency-bench)"]
     },
     {
       "id": "pipelines",
@@ -58,8 +64,8 @@
         "runs alongside interactive use without starving it, or a separate model that does",
         "long context for synthesis over a day's worth of items"
       ],
-      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "direct-api"},
-      "why": "Same daemon as everything else; 131k context; the LaunchDaemon restarts it. Nothing else has been tried for this role.",
+      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "direct-api"},
+      "why": "The same always-loaded model as every utility job. westmarch's mail OCR and indexing run on it too (they were pinned to Flash-Next, which would have collided with wrgpt-buddy and local-agent for memory).",
       "open": ["does a batch job starve an interactive request, and vice versa (concurrency-bench)", "whether to run the pipelines against a second, smaller resident model", "which engine's batching gives the best aggregate tok/s for many short requests"]
     },
     {
@@ -72,9 +78,9 @@
         "every model role (main, compression, titles, vision) on the local endpoint",
         "availability when the pipelines are also running"
       ],
-      "pick": {"model": "qwen/qwen3.8-flash-next@iq2_xxs", "engine": "ds4", "harness": "hermes"},
-      "why": "Only configuration tried; works. Tool-call reliability and context handling are judged by use, not measured.",
-      "open": ["a tool-calling benchmark on the fixed item set", "Hermes gateway and cron jobs sharing the single ds4 slot with a live chat"]
+      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "hermes"},
+      "why": "Hermes' rendered config points every role at it (hermes/llm says lmstudio). Tool-call reliability and context handling are judged by use, not measured; LM Studio's metadata says the model is not trained for tool use.",
+      "open": ["a tool-calling benchmark on the fixed item set", "Hermes gateway and cron jobs sharing the model with the other utility jobs"]
     },
     {
       "id": "coding",
@@ -85,9 +91,9 @@
         "16k+ output budgets, which means minutes per hard problem",
         "a harness that speaks the engine's API well (MTPLX ships `mtplx connect` for Pi, Claude Code, OpenCode)"
       ],
-      "pick": null,
-      "why": "Deferred. The hosted frontier models are far ahead for coding and the local harnesses have only been tried lightly; pi's config still points at LM Studio and the previous model.",
-      "open": ["whether to bother at all before the general and pipeline cases are settled"]
+      "pick": {"model": "qwen3.8-flash-next@q8_0", "engine": "lmstudio", "harness": "pi"},
+      "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 63.4% on LiveCodeBench at 16k over the first 153 of 175 problems, none truncated, at about 222 s a problem (run unfinished). Qwen4-35B-A3B scores 50.3% on all 175, with 57 cut off at the 16k cap because it reasons for the whole budget. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
+      "open": ["finish the 175-problem run, loaded at 32k context to test whether the 262k default is what makes it slow"]
     }
   ],
 
@@ -96,7 +102,7 @@
       "id": "ds4",
       "name": "DwarfStar (ds4)",
       "aliases": ["ds4mtp"],
-      "status": "current",
+      "status": "shelved",
       "version": "b3f5018 (2026-11-03), built from ~/src/ds4",
       "url": "https://github.com/antirez/ds4",
       "port": "8765 (daemon); 8000 in benchmark runs",
@@ -109,7 +115,7 @@
       "reasoning_off": "the -no-think model alias",
       "learned": "Q2 --mtp 71-79 tok/s at 42 GiB resident, 87.6% composite; Q4 89.1% at 70 GiB and 4% slower; decode flat from short to 16k prompts; --mtp adds 1.25-1.3x. On code, 54.3% at 4k against MTPLX's 45.7%, which is answer length, not weights. Beta and moves fast: rerun a speed check after each update.",
       "pain": "no concurrency measured or configured; ds4mon is the only window into it; quality-bench had to learn its prefill rules.",
-      "next": "concurrency-bench with --batched-session 2/4; health-probe"
+      "next": "none: shelved 2026-12-10, the GGUF packs were deleted 2026-12-06"
     },
     {
       "id": "mtplx",
@@ -133,20 +139,20 @@
       "id": "lmstudio",
       "name": "LM Studio",
       "aliases": ["lmstudiomtp"],
-      "status": "measured",
+      "status": "current",
       "version": "CLI 43d4b26; models in the shared store /Volumes/ext1/models (LM Studio's models folder since 2026-12-04)",
       "url": "https://lmstudio.ai",
       "port": "1234",
       "weights": "MLX and GGUF from Hugging Face; everything it can download",
       "apis": "OpenAI (and its own /api/v0 with perf counters); Anthropic compatible",
-      "concurrency": "requests to one model queue (lmsmon shows the depth); no parallel decode observed. Several models can be resident at once with per-model TTLs.",
+      "concurrency": "models load with 4 parallel slots by default; what concurrent requests cost is unmeasured",
       "observability": "the best UI of the lot: loaded models, per-request stats, logs; `lms ps`, `lms log stream`; lmsmon here",
       "daemon": "llmster headless service, or the com.sefk.lmstudio boot daemon kept in sef-dotfiles; JIT loads a model on first request",
-      "multi_model": "yes, with TTL eviction; the model-loading guardrail is off in ~/.lmstudio/settings.json",
+      "multi_model": "yes; the guardrail is on `high`, so the 186 GB Flash-Next fits beside the small utility model and little else. wrgpt-buddy unloads everything but the utility model before it loads Flash-Next.",
       "reasoning_off": "an empty <think></think> assistant prefill (ignores /no_think and chat_template_kwargs)",
-      "learned": "Right engine for the MLX 27B and 35b-a3b builds: 137 tok/s on 35b-a3b@4bit here, 151 on gpt-oss-20b. Wrong engine for Flash-Next: qwen4_exp support, 25 tok/s, 104 GiB resident, the 16k row returned nothing. Serves a different model than asked for without saying so; both tools check the served id.",
-      "pain": "Flash-Next; the silent model substitution; no multi-stream decode",
-      "next": "the second-resident-model experiment (a small MLX model under LM Studio beside ds4's 42 GiB)"
+      "learned": "The one engine now. Runs Flash-Next Q8_0 (GGUF, qwen4exp) at 54-56 tok/s and Qwen4-35B-A3B at 125-152 tok/s with MTP (93-96 without). Disk speed made no difference: gpt-oss-120b and a Qwen3.6-27B MLX repeat within 1% on the Thunderbolt SSD. Gotchas: quality-bench ran `lms unload --all` before every target until 2026-12-10, discarding a deliberate 32k load, JIT-reloading the model at its 262,144 default and evicting the utility model; the guardrail refuses a second large model; and it serves a different model than asked for without saying so (both tools check the served id).",
+      "pain": "the guardrail; silent model substitution; the engine choice for a model lives in the app, not the CLI",
+      "next": "Splash for the utility model (utility-on-splash)"
     },
     {
       "id": "llamacpp",
@@ -205,20 +211,20 @@
     {
       "id": "splash",
       "name": "Splash (Inco AI)",
-      "status": "untested",
-      "version": "1.7.4, as an LM Studio runtime (`lms runtime get splash`)",
+      "status": "measured",
+      "version": "1.8.0 runtime in LM Studio (`lms runtime get splash`); `brew install incoai/tap/splash` gives a standalone server",
       "url": "",
       "port": "1234 (inside LM Studio)",
-      "weights": "GGUF and safetensors for the architectures its manifest lists: Qwen3.5-family 27B dense and 35B MoE, Qwen3.8 Flash-Next (qwen4exp, GGUF only) and a few others; needs M3+ and macOS 26.4+",
+      "weights": "GGUF and safetensors for the shapes in its manifest: Qwen3.5-family 27B dense and 35B MoE, Qwen4-35B-A3B (added in 1.7.6; 2048 embedding, 40 layers, 256 experts), Flint, Inkling. The manifest also matches Flash-Next's Q8_0 shape (2560 x 48 x 512), but Inco's README lists Flash-Next only as a Q2_0 GGUF or 4-bit MLX, so Q8 is untested and probably unsupported. Needs an M3 or newer, macOS 26.4+ and a DFlash2 draft model for the target.",
       "apis": "LM Studio's",
-      "concurrency": "unknown",
+      "concurrency": "batches concurrent requests; Inco claims 357 tok/s aggregate at four concurrent on the 35B (M5 Pro); unmeasured here",
       "observability": "LM Studio's UI; `lms ps` reports engine splash",
       "daemon": "LM Studio's",
       "multi_model": "LM Studio's",
       "reasoning_off": "LM Studio's empty-think prefill",
-      "learned": "Installed 2026-12-03 on the M5 Ultra. LM Studio picks it per model through the engine override in the app's model settings; `lms runtime select` cannot, as it declares no model format. lmstudio-bench and quality-bench file rows it served under engine splash.",
-      "pain": "selection is a UI setting, so a run under it needs someone to flip the override",
-      "next": "splash-27b, and the Flash-Next GGUF under it"
+      "learned": "Qwen4-35B-A3B UD-Q4_K_M, 2026-12-10. LM Studio runtime: 476 / 378 / 345 / 330 tok/s at 60 / 900 / 3.3k / 13k tokens, against llama.cpp's 96 / 95 / 95 / 93 on the same file (3.5-5x); standalone `splash serve`: 460 / 346 / 298 / 236. First token at 13k: 1.6 s against 4.8 s. Quality on the same file: 88.7% [86.2-90.7] under Splash in LM Studio, 88.0% [85.5-90.1] under llama.cpp, 89.5% [87.1-91.5] under standalone Splash: no accuracy cost. (The community Q4_K_M scored 90.1%.) To select Splash for a model in LM Studio its DFlash2 draft must be in the model library: without it the app says 'No compatible DFlash draft models are indexed'; copying incoai/Qwen4-35B-A3B-DFlash2 (754 MB) into /Volumes/ext1/models/incoai/ got it indexed and the model then loaded under Splash.",
+      "pain": "the engine is chosen per model in the app, not the CLI; the loaded instance came up with a 1M-token context and 4 slots",
+      "next": "utility-on-splash"
     },
     {
       "id": "fm",
@@ -244,12 +250,22 @@
     {
       "id": "flash-next",
       "name": "Qwen3.8 Flash-Next (125B-A6B MoE)",
-      "ids": ["qwen/qwen3.8-flash-next@iq2_xxs", "qwen/qwen3.8-flash-next@q4_k", "qwen/qwen3.8-flash-next@4bit-dyn", "qwen/qwen3.8-flash-next@4bit"],
+      "ids": ["qwen/qwen3.8-flash-next@iq2_xxs", "qwen/qwen3.8-flash-next@q4_k", "qwen/qwen3.8-flash-next@4bit-dyn", "qwen/qwen3.8-flash-next@4bit", "qwen3.8-flash-next@q8_0"],
       "status": "current",
       "published": "62.5% SWE-bench Pro at full precision; the best-scoring open coding model that fits 128 GB",
-      "footprint": "ds4 Q2 42 GiB, ds4 Q4 70 GiB, MTPLX 78-87 GiB, LM Studio 104 GiB (plus a 95 GiB n-gram table that ds4 and MTPLX leave on SSD)",
-      "learned": "Quality is the same within the interval on every build measured (86.4-89.1%); the choice between builds is memory and engine. Vision encoder available on ds4. Not usable under LM Studio.",
-      "next": "code-16k; concurrency-bench"
+      "footprint": "LM Studio Q8_0 GGUF 186 GB (the ds4 packs, 42 and 70 GiB, were deleted 2026-12-06; MTPLX 78-87 GiB)",
+      "learned": "Now the hard model: the Unsloth Q8_0 GGUF on LM Studio's llama.cpp. 54-56 tok/s decode, prefill 380-1,000 tok/s, 87.5% composite [84.9-89.6] (96.4 GSM8K, 83.0 MMLU), and 63.4% on LiveCodeBench at 16k over the first 153 of 175 problems with none truncated, at about 222 s a problem (138 s when loaded at 32k context, 250-270 s at the 262k default; cause unconfirmed). Earlier builds scored the same within the interval (86.4-89.1%). Fits beside nothing but the small utility model.",
+      "next": "finish the code run at 32k context"
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "name": "Qwen4-35B-A3B (MoE, vision)",
+      "ids": ["qwen/qwen4-35b-a3b", "unsloth/qwen4-35b-a3b@ud-q4_k_m"],
+      "status": "current",
+      "published": "",
+      "footprint": "37 GB community Q4_K_M, 36 GB Unsloth UD-Q4_K_M; 256 experts, 8 active; 1M-token context",
+      "learned": "The utility model since 2026-12-09. Community Q4_K_M: 90.1% composite at reasoning_effort=low (96.0 GSM8K, 87.2 MMLU, 10 truncated); 125-152 tok/s on llama.cpp with MTP; 50.3% on LiveCodeBench at 16k, with 57 of 175 cut off at the cap because it reasons for the whole budget. Unsloth UD-Q4_K_M in LM Studio: 88.0% (llama.cpp) and 88.7% (Splash), 27-32 truncated, because LM Studio makes it reason about 75% longer at effort low. Its template rejects the no-think prefill ('Conflicting thinking settings'), so it runs at effort low. LM Studio's metadata says it is not trained for tool use. Splash runs it 3.5x faster than llama.cpp on the same file.",
+      "next": "utility-on-splash"
     },
     {
       "id": "qwen3.6-35b-a3b",
@@ -269,7 +285,7 @@
       "published": "",
       "footprint": "~12 GiB",
       "learned": "86.9% composite at low reasoning effort, 151 tok/s on the M5, 49.7% on code with 709-token answers: the best answer per token on the board and the cheapest. Weaker arithmetic (GSM8K 93.2%). Cannot turn reasoning off.",
-      "next": "the other candidate for second-resident-model: short classification jobs at 150 tok/s beside ds4"
+      "next": "a candidate for short classification jobs beside the 186 GB Flash-Next, if the utility model is too slow"
     },
     {
       "id": "qwen3.6-27b",
@@ -299,7 +315,7 @@
       "published": "52.6% SWE-bench Pro at full precision; DwarfStar's recommended baseline for a 128 GB Mac: 81 GiB resident, 34.4 tok/s at 32K on an M5 Max",
       "footprint": "81 GiB resident, ~87 GB download",
       "learned": "nothing here. Its 2-bit quality is unmeasured; Unsloth's KL figures are the only signal (m5-ultra-models.md).",
-      "next": "deepseek-v4-flash-q2: the one run that could change the daily-driver pick"
+      "next": "none: ds4 is shelved and its pack was deleted 2026-12-06"
     },
     {
       "id": "glm-5.3-flash",
@@ -324,11 +340,13 @@
   ],
 
   "matrix": {
-    "flash-next|lmstudio": {"status": "ruled-out", "note": "qwen4_exp support: 25 tok/s, 104 GiB, 16k failed"},
+    "flash-next|lmstudio": {"status": "current", "note": "Q8_0 GGUF on llama.cpp: 55 tok/s, 87.5% composite, 63.4% LiveCodeBench at 16k (partial); the 2026-11 ruling-out was an older runtime and the MLX pack"},
     "flash-next|llamacpp": {"status": "untested", "note": "published 36-48 tok/s plain, 1.3-1.7x more with the MTP fork; UD-Q2_K_XL is the 2-bit comparison to ds4 Q2"},
     "flash-next|ollama": {"status": "untested", "note": "would run the same GGUFs as llama.cpp, slower"},
     "flash-next|omlx": {"status": "untested", "note": "community M5 Max 128 GB figures 76-86 tok/s (MTP build)"},
-    "flash-next|splash": {"status": "no", "note": "Splash is tuned only for 35B-A3B and 27B"},
+    "flash-next|splash": {"status": "no", "note": "Inco lists Flash-Next only as a Q2_0 GGUF or 4-bit MLX; the Q8_0 shape matches the manifest but is untested and probably unsupported"},
+    "qwen4-35b-a3b|lmstudio": {"status": "current", "note": "125-152 tok/s with MTP on llama.cpp (93-96 without), 90.1% composite"},
+    "qwen4-35b-a3b|splash": {"status": "measured", "note": "330-476 tok/s on the Unsloth UD-Q4_K_M, 88.7% composite; needs the DFlash2 draft in the library"},
     "flash-next|fm": {"status": "no", "note": ""},
     "qwen3.6-35b-a3b|ds4": {"status": "no", "note": "ds4 ships packs for its own model list; no Qwen3.6 pack"},
     "qwen3.6-35b-a3b|mtplx": {"status": "untested", "note": "if MTPLX has forged a 35B-A3B pack it is the fast second model under one engine"},
@@ -402,16 +420,16 @@
   "experiments": [
     {
       "id": "fast-disk-rerun",
-      "title": "Re-run disk-sensitive benchmarks once models are on the Thunderbolt 5 SSD",
+      "title": "Re-run disk-sensitive benchmarks on the Thunderbolt 5 SSD (done)",
       "priority": 1,
-      "status": "queued",
+      "status": "done",
       "addresses": [
         "general"
       ],
       "question": "Waiting on hardware: a Thunderbolt 5 (80 Gb/s) SSD is on order. Since 2026-12-04 every model lives in one store, /Volumes/ext1/models (ds4 GGUFs under ds4/, ~/src/ds4/gguf a symlink to it), on a USB SSD that reads at about 0.96 GB/s and writes at about 0.29 GB/s. Engines that memory-map their weights (ds4, LM Studio's llama.cpp) fetch pages from that disk while generating; a mixture-of-experts model touches each expert for the first time mid-run. Ds4 Flash-Next Q4 --mtp read from ext1 decoded 77-83 tok/s against 94-101 from the internal disk on 2026-12-03, but another session was loading two 112 GB models from the same disk during that run, so the disk's share of the drop is unknown. Do the 2026-12-03/04 numbers hold when the weights come from the new disk, warm and cold?",
       "cost": "An afternoon, no download: move /Volumes/ext1/models to the new disk (about 1.1 TB) and repoint LM Studio's models folder and the ~/src/ds4/gguf symlink. Before running, pause wrgpt-buddy's recommend worker (touch ~/src/wrgpt-buddy/.deploy-pause, then lms unload --all; rm the file afterwards).",
       "how": "1. ds4 Flash-Next Q4 and Q2, with and without --mtp, twice each (first run cold after a fresh server start, second warm), against results/2026-12-03/flash-next-*-ds4*-t0.json, taken from the internal disk. 2. ds4 DeepSeek V4 Flash Q4 speed (results/2026-12-04 was from the internal disk; check it holds). 3. LM Studio llama.cpp GGUFs: gpt-oss-120b (results/2026-12-04 was read from ext1) and the Unsloth Q5 Flash-Next, now keyed unsloth/qwen3.8-flash-next. 4. Spot-check one MLX model (Flash-Next 4-bit on oMLX); MLX copies weights into memory at load, so only load time should change. 5. Then the paused work: Splash, both as the LM Studio runtime and standalone, which may stream weights from disk.",
-      "expected": "MLX rows unchanged. ds4 and llama.cpp back to their internal-disk speeds once warm, with the first run after a cold start showing whatever expert paging costs. If the warm runs still lag, the daily model belongs on the internal disk."
+      "expected": "Result, 2026-12-06 to 10: the new drive reads about 5.9 GB/s (the USB one 0.96). gpt-oss-120b (129 / 127 / 118 / 104 tok/s) and Qwen3.6-27B MLX (54 / 54 / 54 / 52) repeat the 2026-12-04 rows to within 1%, so disk speed changed nothing for models that load fully into memory. A 186 GB Q8 now loads in about 20 s (90 s from the USB disk). The ds4 reruns were dropped when ds4 was shelved."
     },
     {
       "id": "concurrency-bench",
@@ -436,37 +454,15 @@
       "expected": "A line that says when the thing was up, which replaces watching macmon and ds4mon."
     },
     {
-      "id": "code-16k",
-      "title": "LiveCodeBench at 16k: the fair ds4-vs-MTPLX code score",
-      "priority": 3,
-      "status": "queued",
-      "addresses": ["coding"],
-      "question": "At 4k, ds4 Q2 scored 54.3% against MTPLX's 45.7%, but 71 and 93 answers were truncated and on the 75 problems both finished they tied. Does the gap survive when the answers can finish?",
-      "cost": "No download. One to two hours per engine; needs ds4 Q2 up, then MTPLX. The launchd/com.sefk.bench-code-16k.plist job exists for it.",
-      "how": "BUDGET=16384 ./run-code-quality.sh with the ds4 target (DS4_PREFILL=0), then the MTPLX one; it re-asks only the truncated rows.",
-      "expected": "Both rise to the mid-60s and the gap closes to noise. If ds4 still leads by five or more, the engines' sampling or templates are the story, not the 2-bit weights."
-    },
-    {
       "id": "second-resident-model",
-      "title": "A second resident model beside ds4 Q2",
+      "title": "A second resident model beside Flash-Next Q8",
       "priority": 4,
       "status": "proposed",
       "addresses": ["concurrency", "pipelines", "general"],
-      "question": "ds4 Q2 holds 42 GiB. Does gpt-oss-20b (~12 GiB, 151 tok/s) or 35b-a3b@4bit (~20 GiB, 137 tok/s) under LM Studio or llama.cpp run beside it at full speed, so the pipelines and short classification jobs never touch the Flash-Next slot?",
-      "cost": "No download; both models are on disk. A speed sweep of each with ds4 loaded and busy, then idle. An hour.",
-      "how": "ds4 daemon up; lmstudio-bench on the small model while a long ds4 request runs (the concurrency harness can drive the load).",
-      "expected": "Memory is fine (62 GiB total). The question is GPU contention: if the small model keeps 80%+ of its speed under ds4 load, the two-model split is the answer to the concurrency problem for the pipelines."
-    },
-    {
-      "id": "deepseek-v4-flash-q2",
-      "title": "DeepSeek V4 Flash Q2 on ds4: the model DwarfStar recommends",
-      "priority": 5,
-      "status": "queued",
-      "addresses": ["general", "helper"],
-      "question": "DwarfStar calls DeepSeek V4 Flash Q2 the baseline for a 128 GB Mac (81 GiB, 34.4 tok/s at 32K). Its 2-bit quality is unmeasured here. Is it worth half the speed of Flash-Next Q2?",
-      "cost": "~87 GB download to the internal SSD; a speed sweep, the 750-item set (about an hour), LiveCodeBench at 4k (three hours). An overnight.",
-      "how": "Same shape as .tmp/overnight2.sh: serve, lmstudio-bench ds4:<alias> --label deepseek/deepseek-v4-flash@iq2_xxs, quality-bench with DS4_PREFILL=0, with and without --mtp. Check ds4's alias and reasoning-off switch first.",
-      "expected": "Above 90% composite makes it the smart model for agentic work with Flash-Next as the fast one; below 88% it loses on both axes and leaves the roster."
+      "question": "Flash-Next Q8 holds 186 GB and Qwen4-35B-A3B (37 GB) loads beside it (checked 2026-12-09). What does the utility model do to Flash-Next's speed while both are busy, and the other way round? And does anything else fit under the guardrail?",
+      "cost": "No download. A speed sweep of each while the other runs a long request, then idle. An hour.",
+      "how": "Load both with `lms load` at 32k context; run lmstudio-bench --no-unload on one while a long quality-bench request runs on the other (the concurrency harness can drive the load).",
+      "expected": "Memory is fine (223 GB of 256). The question is GPU contention: if each keeps 80%+ of its speed, the two-model split is the answer to the concurrency problem for the pipelines."
     },
     {
       "id": "llamacpp-stock",
@@ -501,16 +497,17 @@
       "how": "Set it before the next sweep.",
       "expected": "Nothing measurable for ds4 Q2 (51 GiB planned), a few percent at 16k for MTPLX."
     },
+
     {
-      "id": "splash-27b",
-      "title": "Splash on Qwen3.8-27B and 35B-A3B",
-      "priority": 9,
+      "id": "utility-on-splash",
+      "title": "Move the utility model onto Splash",
+      "priority": 1,
       "status": "queued",
-      "addresses": ["general"],
-      "question": "The engine dimension was built for it. Does it beat LM Studio's MLX on the two models it is tuned for?",
-      "cost": "Install and a server; one speed sweep, one quality run per model.",
-      "how": "SPLASH_URL=... ./lmstudio-bench splash:<model> --label qwen/qwen3.8-27b@4bit; SPLASH_PREFILL=0 if it cannot continue a prefill.",
-      "expected": "A speed win on 27B is plausible; it does not touch the Flash-Next decision."
+      "addresses": ["utility-speed", "general", "pipelines", "helper"],
+      "question": "Qwen4-35B-A3B runs 3.5x faster under Splash 1.8.0 inside LM Studio at the same quality. What does it cost in memory and risk, and which model file and id should the jobs use?",
+      "cost": "An hour of benchmarks and one engine setting per model in the app; then repointing jobs if the Unsloth file is the one to use.",
+      "how": "1. Done 2026-12-10: the same-file quality baseline under llama.cpp (the Unsloth file hard-linked under another folder so LM Studio gives it a separate key, since the engine is a per-model setting): 88.0% against Splash's 88.7%, results/2026-12-10/quality-llamacpp.jsonl. 2. Find why LM Studio makes the UD file reason 75% longer at effort low (146 against 81-84 tokens; standalone Splash does not): the chat template, or how LM Studio maps reasoning_effort. 3. Choose between pointing the jobs at unsloth/qwen4-35b-a3b and setting Splash on qwen/qwen4-35b-a3b (needs its DFlash2 draft in the library). 4. Concurrency under Splash (concurrency-bench).",
+      "expected": "Jobs get about 3x the decode speed and a third of the first-token wait on long prompts. The community Q4_K_M with MTP scored 90.1% and the UD file about 88%, so prefer the community file if Splash accepts it."
     }
   ]
 }
