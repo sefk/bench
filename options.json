@@ -10,10 +10,10 @@
   },
 
   "current": {
-    "summary": "Two models on LM Studio. Qwen4-35B-A3B (community Q4_K_M, llama.cpp with MTP) stays resident as the utility model for ssrename, paperless, samwise (Hermes) and westmarch. Qwen3.8 Flash-Next Q8_0 (186 GB, llama.cpp) is the hard model, loaded on demand by wrgpt-buddy and local-agent, which unload everything but the utility model first. Splash 1.8.0 runs the utility model about 3.5x faster and is being evaluated.",
-    "since": "2026-12-09",
-    "model": "qwen/qwen4-35b-a3b",
-    "engine": "lmstudio",
+    "summary": "Two models on LM Studio. Qwen4-35B-A3B, the Unsloth UD-Q4_K_M on the Splash 1.8.0 engine (unsloth/qwen4-35b-a3b), is the utility model for ssrename, paperless, samwise (Hermes), westmarch and wrgpt-buddy's Qwen; 330-476 tok/s, and LM Studio loads it on demand with a 5-minute idle TTL. Qwen3.8 Flash-Next Q8_0 (186 GB, llama.cpp) is the hard model, loaded on demand by wrgpt-buddy and local-agent, which unload everything but the utility model first.",
+    "since": "2026-12-11",
+    "model": "unsloth/qwen4-35b-a3b@ud-q4_k_m",
+    "engine": "splash",
     "harnesses": ["hermes", "direct-api"],
     "problems": [
       {
@@ -32,7 +32,7 @@
         "id": "utility-speed",
         "title": "Utility model speed",
         "detail": "Qwen4-35B-A3B decodes at 93-96 tok/s on llama.cpp from the Unsloth UD-Q4_K_M (125-152 from the community Q4_K_M with MTP). Under Splash the same file does 330-476 tok/s (2026-12-10), and a 13k-token prompt reaches its first token in 1.6 s instead of 4.8 s, with the same quality (88.7% against 88.0%). In LM Studio the UD file reasons about 75% longer at reasoning_effort=low than the community file or standalone Splash do, which truncates 27-32 MMLU answers instead of 10-11 and costs three points on MMLU.",
-        "experiments": ["utility-on-splash"]
+        "experiments": ["utility-effort-low"]
       }
     ]
   },
@@ -49,9 +49,9 @@
         "structured output and tool calls that a Python client can rely on",
         "two or three requests at once without any of them failing"
       ],
-      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "direct-api"},
-      "why": "90.1% composite at reasoning_effort=low, 125-152 tok/s with MTP, vision, 37 GB resident so it stays loaded beside the 186 GB Flash-Next. ssrename, paperless and westmarch all use it.",
-      "open": ["Splash for it (utility-on-splash)", "concurrency between these clients (concurrency-bench)"]
+      "pick": {"model": "unsloth/qwen4-35b-a3b@ud-q4_k_m", "engine": "splash", "harness": "direct-api"},
+      "why": "Decided 2026-12-11: 330-476 tok/s on Splash against 93-96 on llama.cpp for the same file, first token at 13k in 1.6 s against 4.8 s, 88.7% composite (88.0% on llama.cpp; the community Q4_K_M scored 90.1%), vision, tool calls and JSON-schema output checked, 36 GB so it sits beside the 186 GB Flash-Next. ssrename, paperless, westmarch and wrgpt-buddy use it.",
+      "open": ["why the UD file reasons 75% longer at effort low in LM Studio (utility-effort-low)", "concurrency between these clients (concurrency-bench)"]
     },
     {
       "id": "pipelines",
@@ -64,7 +64,7 @@
         "runs alongside interactive use without starving it, or a separate model that does",
         "long context for synthesis over a day's worth of items"
       ],
-      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "direct-api"},
+      "pick": {"model": "unsloth/qwen4-35b-a3b@ud-q4_k_m", "engine": "splash", "harness": "direct-api"},
       "why": "The same always-loaded model as every utility job. westmarch's mail OCR and indexing run on it too (they were pinned to Flash-Next, which would have collided with wrgpt-buddy and local-agent for memory).",
       "open": ["does a batch job starve an interactive request, and vice versa (concurrency-bench)", "whether to run the pipelines against a second, smaller resident model", "which engine's batching gives the best aggregate tok/s for many short requests"]
     },
@@ -78,7 +78,7 @@
         "every model role (main, compression, titles, vision) on the local endpoint",
         "availability when the pipelines are also running"
       ],
-      "pick": {"model": "qwen/qwen4-35b-a3b", "engine": "lmstudio", "harness": "hermes"},
+      "pick": {"model": "unsloth/qwen4-35b-a3b@ud-q4_k_m", "engine": "splash", "harness": "hermes"},
       "why": "Hermes' rendered config points every role at it (hermes/llm says lmstudio). Tool-call reliability and context handling are judged by use, not measured; LM Studio's metadata says the model is not trained for tool use.",
       "open": ["a tool-calling benchmark on the fixed item set", "Hermes gateway and cron jobs sharing the model with the other utility jobs"]
     },
@@ -500,14 +500,25 @@
 
     {
       "id": "utility-on-splash",
-      "title": "Move the utility model onto Splash",
+      "title": "Move the utility model onto Splash (done 2026-12-11)",
       "priority": 1,
-      "status": "queued",
+      "status": "done",
       "addresses": ["utility-speed", "general", "pipelines", "helper"],
       "question": "Qwen4-35B-A3B runs 3.5x faster under Splash 1.8.0 inside LM Studio at the same quality. What does it cost in memory and risk, and which model file and id should the jobs use?",
       "cost": "An hour of benchmarks and one engine setting per model in the app; then repointing jobs if the Unsloth file is the one to use.",
       "how": "1. Done 2026-12-10: the same-file quality baseline under llama.cpp (the Unsloth file hard-linked under another folder so LM Studio gives it a separate key, since the engine is a per-model setting): 88.0% against Splash's 88.7%, results/2026-12-10/quality-llamacpp.jsonl. 2. Find why LM Studio makes the UD file reason 75% longer at effort low (146 against 81-84 tokens; standalone Splash does not): the chat template, or how LM Studio maps reasoning_effort. 3. Choose between pointing the jobs at unsloth/qwen4-35b-a3b and setting Splash on qwen/qwen4-35b-a3b (needs its DFlash2 draft in the library). 4. Concurrency under Splash (concurrency-bench).",
-      "expected": "Jobs get about 3x the decode speed and a third of the first-token wait on long prompts. The community Q4_K_M with MTP scored 90.1% and the UD file about 88%, so prefer the community file if Splash accepts it."
+      "expected": "Done 2026-12-11: the same-file baseline showed no accuracy cost (88.7% against 88.0%), JSON-schema output, tool calls and images work on it, and every job (ssrename, paperless, westmarch, wrgpt-buddy, pi, Hermes) now names unsloth/qwen4-35b-a3b. Jobs get about 3x the decode speed and a third of the first-token wait on long prompts. Left open: the model is 36 GB with a 5-minute idle TTL, so the first request after a quiet spell pays a load; concurrency under Splash is unmeasured."
+    },
+    {
+      "id": "utility-effort-low",
+      "title": "Why the UD file reasons 75% longer at effort low in LM Studio",
+      "priority": 2,
+      "status": "queued",
+      "addresses": ["utility-speed", "general"],
+      "question": "Unsloth UD-Q4_K_M in LM Studio averages 146-147 reasoning tokens at reasoning_effort=low on llama.cpp and on Splash; the community Q4_K_M and a standalone Splash server average 81-84. That truncates 27-32 MMLU answers instead of 10-11 and costs about three MMLU points. Is it the chat template in the file, or how LM Studio maps reasoning_effort for it?",
+      "cost": "No download. A 5-minute quality run per setting.",
+      "how": "Compare the two files' chat templates (lms ls --json, or the GGUF metadata); run the 750-item set with the standalone Splash server and the same file through LM Studio at effort low, medium and with a chat-template override; check what LM Studio sends for reasoning_effort.",
+      "expected": "A template or effort-mapping difference that a setting fixes, bringing the UD file back to ~90% and 10 truncations; or the community file under Splash, if the app accepts it."
     }
   ]
 }
