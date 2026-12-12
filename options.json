@@ -92,7 +92,7 @@
         "a harness that speaks the engine's API well (MTPLX ships `mtplx connect` for Pi, Claude Code, OpenCode)"
       ],
       "pick": {"model": "qwen3.8-flash-next@q8_0", "engine": "lmstudio", "harness": "pi"},
-      "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 63.4% on LiveCodeBench at 16k over the first 153 of 175 problems, none truncated, at about 222 s a problem (run unfinished). Qwen4-35B-A3B scores 50.3% on all 175, with 57 cut off at the 16k cap because it reasons for the whole budget. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
+      "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 73.5% on LiveCodeBench at 16k over the 132 problems that completed (97 right, none truncated, about 222 s a problem; 21 more errored on dropped connections and 22 have not run). Qwen4-35B-A3B scores 50.3% on all 175, with 57 cut off at the 16k cap because it reasons for the whole budget. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
       "open": ["finish the 175-problem run, loaded at 32k context to test whether the 262k default is what makes it slow"]
     }
   ],
@@ -254,7 +254,7 @@
       "status": "current",
       "published": "62.5% SWE-bench Pro at full precision; the best-scoring open coding model that fits 128 GB",
       "footprint": "LM Studio Q8_0 GGUF 186 GB (the ds4 packs, 42 and 70 GiB, were deleted 2026-12-06; MTPLX 78-87 GiB)",
-      "learned": "Now the hard model: the Unsloth Q8_0 GGUF on LM Studio's llama.cpp. 54-56 tok/s decode, prefill 380-1,000 tok/s, 87.5% composite [84.9-89.6] (96.4 GSM8K, 83.0 MMLU), and 63.4% on LiveCodeBench at 16k over the first 153 of 175 problems with none truncated, at about 222 s a problem (138 s when loaded at 32k context, 250-270 s at the 262k default; cause unconfirmed). Earlier builds scored the same within the interval (86.4-89.1%). Fits beside nothing but the small utility model.",
+      "learned": "Now the hard model: the Unsloth Q8_0 GGUF on LM Studio's llama.cpp. 54-56 tok/s decode, prefill 380-1,000 tok/s, 87.5% composite [84.9-89.6] (96.4 GSM8K, 83.0 MMLU), and 73.5% on LiveCodeBench at 16k over the 132 problems that completed (97 right, none truncated, about 222 s a problem; 21 more errored on dropped connections and 22 have not run) (138 s when loaded at 32k context, 250-270 s at the 262k default; cause unconfirmed). Earlier builds scored the same within the interval (86.4-89.1%). Fits beside nothing but the small utility model.",
       "next": "finish the code run at 32k context"
     },
     {
@@ -340,7 +340,7 @@
   ],
 
   "matrix": {
-    "flash-next|lmstudio": {"status": "current", "note": "Q8_0 GGUF on llama.cpp: 55 tok/s, 87.5% composite, 63.4% LiveCodeBench at 16k (partial); the 2026-11 ruling-out was an older runtime and the MLX pack"},
+    "flash-next|lmstudio": {"status": "current", "note": "Q8_0 GGUF on llama.cpp: 55 tok/s, 87.5% composite, 73.5% LiveCodeBench at 16k over 132 of 175 (partial); the 2026-11 ruling-out was an older runtime and the MLX pack"},
     "flash-next|llamacpp": {"status": "untested", "note": "published 36-48 tok/s plain, 1.3-1.7x more with the MTP fork; UD-Q2_K_XL is the 2-bit comparison to ds4 Q2"},
     "flash-next|ollama": {"status": "untested", "note": "would run the same GGUFs as llama.cpp, slower"},
     "flash-next|omlx": {"status": "untested", "note": "community M5 Max 128 GB figures 76-86 tok/s (MTP build)"},

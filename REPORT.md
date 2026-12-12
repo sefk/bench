@@ -787,9 +787,13 @@ in `results/2026-12-06/`, `2026-12-09/` and `2026-12-10/`.
 | the same file, Splash 1.8.0 in LM Studio | 476 / 378 / 345 / 330 | 88.7% [86.2-90.7] |
 | the same file, standalone `splash serve` | 460 / 346 / 298 / 236 | 89.5% [87.1-91.5] |
 
-LiveCodeBench at 16k: Flash-Next Q8 63.4% over the first 153 of 175 problems,
-none truncated, about 222 s a problem (unfinished); Qwen4-35B-A3B 50.3% on all
-175, 57 of them cut off at the cap because it reasons for the whole budget.
+LiveCodeBench at 16k: Flash-Next Q8 got 97 of the 132 problems that completed
+(73.5%) with none truncated, at about 222 s a problem; 21 more errored when LM
+Studio dropped the connection mid-request (19 `RemoteDisconnected`, 2 HTTP 400)
+and 22 have not run, so the run is unfinished and errors are retried on resume.
+Qwen4-35B-A3B (community file) got 50.3% on all 175, 57 of them cut off at the
+cap because it reasons for the whole budget. An earlier version of this entry
+scored the errors as wrong and said 63.4%.
 
 Learned:
 
