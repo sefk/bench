@@ -1,0 +1,17 @@
+=== 22:13:01 start; stop at 06:30:00
+   resident: unsloth/qwen4-35b-a3b splash ctx 262144 ttl None
+   resident: text-embedding-nomic-embed-text-v1.5 llama.cpp ctx 8192 ttl None
+=== 22:13:01 1 Qwen4 UD code on Splash (up to 9000s)
+=== 23:21:19 1 exit 0
+=== 23:21:19 2 loading qwen3.8-flash-next at 32k
+   resident: unsloth/qwen4-35b-a3b splash ctx 262144 ttl None
+   resident: qwen3.8-flash-next llama.cpp ctx 32768 ttl None
+   resident: text-embedding-nomic-embed-text-v1.5 llama.cpp ctx 8192 ttl None
+=== 23:21:29 2 Q8 code resume (up to 15000s)
+=== 01:29:43 2 exit 0
+=== 01:29:43 3a Qwen4 long-context speed (workhorse, Splash)
+=== 01:31:02 3a exit 0
+=== 01:31:02 3b Flash-Next long-context speed (reload at 200k)
+=== 01:40:39 3b exit 0
+=== 01:40:39 all done
+=== 01:40:41 cleanup done (Q8 unloaded, wrgpt-buddy unpaused); workhorse: IDENTIFIER text-embedding-nomic-embed-text-v1.5 unsloth/qwen4-35b-a3b 

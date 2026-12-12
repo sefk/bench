@@ -1,0 +1,5 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+unsloth/qwen4-35b-a3b
+  LM Studio runtime: splash
+  warmed up in 7 runs: 500.3 -> 541.4 tok/s

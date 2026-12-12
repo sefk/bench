@@ -787,13 +787,13 @@ in `results/2026-12-06/`, `2026-12-09/` and `2026-12-10/`.
 | the same file, Splash 1.8.0 in LM Studio | 476 / 378 / 345 / 330 | 88.7% [86.2-90.7] |
 | the same file, standalone `splash serve` | 460 / 346 / 298 / 236 | 89.5% [87.1-91.5] |
 
-LiveCodeBench at 16k: Flash-Next Q8 got 97 of the 132 problems that completed
-(73.5%) with none truncated, at about 222 s a problem; 21 more errored when LM
-Studio dropped the connection mid-request (19 `RemoteDisconnected`, 2 HTTP 400)
-and 22 have not run, so the run is unfinished and errors are retried on resume.
-Qwen4-35B-A3B (community file) got 50.3% on all 175, 57 of them cut off at the
-cap because it reasons for the whole budget. An earlier version of this entry
-scored the errors as wrong and said 63.4%.
+LiveCodeBench at 16k, all 175 problems: Flash-Next Q8 68.6% (120 right, 12
+truncated, mean 127 s a problem); Qwen4 Unsloth UD on Splash 53.1% (93 right,
+62 truncated, 23 s); Qwen4 community Q4_K_M on llama.cpp 50.3% (88 right, 57
+truncated, 62 s). The Q8 run first lost 21 problems to dropped connections (19
+`RemoteDisconnected`, 2 HTTP 400) and an interim write-up scored those as
+wrong; they were retried on resume with the model loaded explicitly and not
+JIT, and the final figure has no errors.
 
 Learned:
 
@@ -823,3 +823,24 @@ confirmed) and evicted the utility model. It now leaves LM Studio alone when its
 target is already resident. A second bug: both engines' quality rows used one
 label, so the resume key skipped the second run; give each engine its own output
 file. The Qwen4 template rejects the no-think prefill, so it runs at effort low.
+
+### 2026-12-11 — Coverage, long context, and the workhorse move
+
+Finished the code runs and added long-context speed (prompts of 26k, 51k and
+102k tokens, two runs each), with Qwen4 resident under Splash and Flash-Next Q8
+reloaded at 200k context. Raw data in `results/2026-12-11/`.
+
+| Prompt | Qwen4 UD, Splash: decode, first token | Flash-Next Q8, llama.cpp: decode, first token |
+|---|---|---|
+| 26k tokens | 214 tok/s, 3.2 s | 52 tok/s, 25 s |
+| 51k tokens | 226 tok/s, 6.7 s | 51 tok/s, 51 s |
+| 102k tokens | 231 tok/s, 14 s | 48 tok/s, 105 s |
+
+Learned: a full 128k-token Hermes prompt waits about two minutes for its first
+token on Flash-Next and about 18 s on Qwen4, which is most of what makes
+Samwise feel faster on Qwen4. Splash prefills at about 7,300-7,900 tok/s at these
+sizes; llama.cpp on Flash-Next at about 1,000. Loading Q8 explicitly at 32k
+context made it no faster than the 262k default (mean 127 s a problem over the
+whole set; the slow stretch was long problems, not the setting), so that
+hypothesis is dead. The workhorse moved to `unsloth/qwen4-35b-a3b` on Splash on
+this date, and `lms-pin-embed` now keeps it loaded.

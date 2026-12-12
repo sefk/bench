@@ -1,0 +1,50 @@
+
+=== lmstudio:qwen3.8-flash-next [no-think] 43 items (132 already done) ===
+  1/43  0.0% correct  308.64s/item  ~216m left
+  2/43  0.0% correct  308.44s/item  ~211m left
+  3/43  0.0% correct  307.74s/item  ~205m left
+  4/43  0.0% correct  307.69s/item  ~200m left
+  5/43  0.0% correct  307.78s/item  ~195m left
+  6/43  16.7% correct  291.68s/item  ~180m left
+  7/43  28.6% correct  283.09s/item  ~170m left
+  8/43  25.0% correct  286.17s/item  ~167m left
+  9/43  22.2% correct  288.55s/item  ~164m left
+  10/43  30.0% correct  280.48s/item  ~154m left
+  11/43  36.4% correct  271.59s/item  ~145m left
+  12/43  33.3% correct  274.57s/item  ~142m left
+  13/43  38.5% correct  277.17s/item  ~139m left
+  14/43  35.7% correct  279.27s/item  ~135m left
+  15/43  40.0% correct  279.44s/item  ~130m left
+  16/43  37.5% correct  265.65s/item  ~120m left
+  17/43  35.3% correct  261.54s/item  ~113m left
+  18/43  33.3% correct  264.12s/item  ~110m left
+  19/43  31.6% correct  266.43s/item  ~107m left
+  20/43  35.0% correct  262.31s/item  ~101m left
+  21/43  33.3% correct  254.30s/item  ~93m left
+  22/43  36.4% correct  243.99s/item  ~85m left
+  23/43  39.1% correct  236.59s/item  ~79m left
+  24/43  41.7% correct  226.84s/item  ~72m left
+  25/43  44.0% correct  218.69s/item  ~66m left
+  26/43  46.2% correct  210.46s/item  ~60m left
+  27/43  48.1% correct  204.35s/item  ~54m left
+  28/43  50.0% correct  198.27s/item  ~50m left
+  29/43  51.7% correct  199.69s/item  ~47m left
+  30/43  50.0% correct  199.33s/item  ~43m left
+  31/43  51.6% correct  196.91s/item  ~39m left
+  32/43  53.1% correct  191.32s/item  ~35m left
+  33/43  54.5% correct  190.12s/item  ~32m left
+  34/43  55.9% correct  185.04s/item  ~28m left
+  35/43  57.1% correct  181.52s/item  ~24m left
+  36/43  58.3% correct  180.32s/item  ~21m left
+  37/43  59.5% correct  182.04s/item  ~18m left
+  38/43  60.5% correct  178.23s/item  ~15m left
+  39/43  59.0% correct  181.47s/item  ~12m left
+  40/43  57.5% correct  178.20s/item  ~9m left
+  41/43  56.1% correct  177.58s/item  ~6m left
+  42/43  54.8% correct  177.62s/item  ~3m left
+  43/43  53.5% correct  178.92s/item  ~0m left
+
+model                              mode        gsm8k    mmlu    code            composite  ref  trunc
+-----------------------------------------------------------------------------------------------------
+qwen/qwen4-35b-a3b                 effort-low       -       -   50.3%                    -    0     57
+qwen3.8-flash-next@q8_0            no-think        -       -   68.6%                    -    0     12

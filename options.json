@@ -92,7 +92,7 @@
         "a harness that speaks the engine's API well (MTPLX ships `mtplx connect` for Pi, Claude Code, OpenCode)"
       ],
       "pick": {"model": "qwen3.8-flash-next@q8_0", "engine": "lmstudio", "harness": "pi"},
-      "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 73.5% on LiveCodeBench at 16k over the 132 problems that completed (97 right, none truncated, about 222 s a problem; 21 more errored on dropped connections and 22 have not run). Qwen4-35B-A3B scores 50.3% on all 175, with 57 cut off at the 16k cap because it reasons for the whole budget. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
+      "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 68.6% on LiveCodeBench at 16k over all 175 problems (120 right, 12 truncated, 127 s a problem). The Unsloth Qwen4 on Splash scores 53.1% (62 truncated) in a fifth of the time per problem, and the community Qwen4 file 50.3%. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
       "open": ["finish the 175-problem run, loaded at 32k context to test whether the 262k default is what makes it slow"]
     }
   ],
@@ -254,8 +254,8 @@
       "status": "current",
       "published": "62.5% SWE-bench Pro at full precision; the best-scoring open coding model that fits 128 GB",
       "footprint": "LM Studio Q8_0 GGUF 186 GB (the ds4 packs, 42 and 70 GiB, were deleted 2026-12-06; MTPLX 78-87 GiB)",
-      "learned": "Now the hard model: the Unsloth Q8_0 GGUF on LM Studio's llama.cpp. 54-56 tok/s decode, prefill 380-1,000 tok/s, 87.5% composite [84.9-89.6] (96.4 GSM8K, 83.0 MMLU), and 73.5% on LiveCodeBench at 16k over the 132 problems that completed (97 right, none truncated, about 222 s a problem; 21 more errored on dropped connections and 22 have not run) (138 s when loaded at 32k context, 250-270 s at the 262k default; cause unconfirmed). Earlier builds scored the same within the interval (86.4-89.1%). Fits beside nothing but the small utility model.",
-      "next": "finish the code run at 32k context"
+      "learned": "Now the hard model: the Unsloth Q8_0 GGUF on LM Studio's llama.cpp. 54-56 tok/s decode (52 / 51 / 48 at 26k / 51k / 102k tokens), prefill about 1,000 tok/s, so a 102k-token prompt waits 105 s for its first token. 87.5% composite [84.9-89.6] (96.4 GSM8K, 83.0 MMLU) and 68.6% on LiveCodeBench at 16k over all 175 problems (120 right, 12 truncated, mean 127 s a problem). Loading it explicitly at 32k context did not make it faster than the 262k default; time per problem follows problem length. Earlier builds scored the same within the interval (86.4-89.1%). Fits beside nothing but the small utility model.",
+      "next": "none open"
     },
     {
       "id": "qwen4-35b-a3b",
@@ -264,7 +264,7 @@
       "status": "current",
       "published": "",
       "footprint": "37 GB community Q4_K_M, 36 GB Unsloth UD-Q4_K_M; 256 experts, 8 active; 1M-token context",
-      "learned": "The utility model since 2026-12-09. Community Q4_K_M: 90.1% composite at reasoning_effort=low (96.0 GSM8K, 87.2 MMLU, 10 truncated); 125-152 tok/s on llama.cpp with MTP; 50.3% on LiveCodeBench at 16k, with 57 of 175 cut off at the cap because it reasons for the whole budget. Unsloth UD-Q4_K_M in LM Studio: 88.0% (llama.cpp) and 88.7% (Splash), 27-32 truncated, because LM Studio makes it reason about 75% longer at effort low. Its template rejects the no-think prefill ('Conflicting thinking settings'), so it runs at effort low. LM Studio's metadata says it is not trained for tool use. Splash runs it 3.5x faster than llama.cpp on the same file.",
+      "learned": "The utility model since 2026-12-09. Community Q4_K_M: 90.1% composite at reasoning_effort=low (96.0 GSM8K, 87.2 MMLU, 10 truncated); 125-152 tok/s on llama.cpp with MTP; 50.3% on LiveCodeBench at 16k, with 57 of 175 cut off at the cap because it reasons for the whole budget. Unsloth UD-Q4_K_M in LM Studio: 88.0% (llama.cpp) and 88.7% (Splash), 27-32 truncated, because LM Studio makes it reason about 75% longer at effort low. Its template rejects the no-think prefill ('Conflicting thinking settings'), so it runs at effort low. LM Studio's metadata says it is not trained for tool use. Splash runs it 3.5x faster than llama.cpp on the same file. LiveCodeBench at 16k on Splash with the UD file: 53.1% (93 of 175, 62 truncated, 23 s a problem), against 50.3% for the community file (62 s). Long context under Splash: 214 / 226 / 231 tok/s at 26k / 51k / 102k tokens, first token 3.2 / 6.7 / 14 s.",
       "next": "utility-on-splash"
     },
     {
@@ -340,7 +340,7 @@
   ],
 
   "matrix": {
-    "flash-next|lmstudio": {"status": "current", "note": "Q8_0 GGUF on llama.cpp: 55 tok/s, 87.5% composite, 73.5% LiveCodeBench at 16k over 132 of 175 (partial); the 2026-11 ruling-out was an older runtime and the MLX pack"},
+    "flash-next|lmstudio": {"status": "current", "note": "Q8_0 GGUF on llama.cpp: 55 tok/s, 87.5% composite, 68.6% LiveCodeBench at 16k (175 of 175); the 2026-11 ruling-out was an older runtime and the MLX pack"},
     "flash-next|llamacpp": {"status": "untested", "note": "published 36-48 tok/s plain, 1.3-1.7x more with the MTP fork; UD-Q2_K_XL is the 2-bit comparison to ds4 Q2"},
     "flash-next|ollama": {"status": "untested", "note": "would run the same GGUFs as llama.cpp, slower"},
     "flash-next|omlx": {"status": "untested", "note": "community M5 Max 128 GB figures 76-86 tok/s (MTP build)"},
