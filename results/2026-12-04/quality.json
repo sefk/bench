@@ -1,0 +1,47 @@
+[
+  {
+    "model": "deepseek/deepseek-v4-flash@q4_k",
+    "backend": "ds4",
+    "engine": "ds4",
+    "target": "deepseek/deepseek-v4-flash@q4_k",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 242,
+      "pct": 96.8,
+      "ci95": [
+        93.81368887054249,
+        98.36978302689276
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 395,
+      "pct": 79.0,
+      "ci95": [
+        75.21544200999409,
+        82.34233011521351
+      ],
+      "max_tokens": 8,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 637,
+      "pct": 84.93333333333334,
+      "ci95": [
+        82.19545073018163,
+        87.31517325236325
+      ],
+      "max_tokens": 1536,
+      "pending": 1
+    },
+    "refused": 0,
+    "truncated": 1,
+    "median_latency_s": 0.564
+  }
+]

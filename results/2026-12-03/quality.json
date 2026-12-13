@@ -1,0 +1,92 @@
+[
+  {
+    "model": "qwen/qwen3.8-flash-next@iq2_xxs",
+    "backend": "ds4",
+    "engine": "ds4",
+    "target": "qwen/qwen3.8-flash-next@iq2_xxs",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 245,
+      "pct": 98.0,
+      "ci95": [
+        95.4043704585013,
+        99.14278020553485
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 412,
+      "pct": 82.4,
+      "ci95": [
+        78.8185127237469,
+        85.48741199545054
+      ],
+      "max_tokens": 8,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 657,
+      "pct": 87.6,
+      "ci95": [
+        85.04783270614479,
+        89.76894577888443
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 0,
+    "median_latency_s": 0.291
+  },
+  {
+    "model": "qwen/qwen3.8-flash-next@ud-q5_k_xl",
+    "backend": "lmstudio",
+    "engine": "lmstudio",
+    "target": "qwen/qwen3.8-flash-next@ud-q5_k_xl",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 241,
+      "pct": 96.4,
+      "ci95": [
+        93.30088524397114,
+        98.0946937312638
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 417,
+      "pct": 83.4,
+      "ci95": [
+        79.88639930270354,
+        86.40427617943212
+      ],
+      "max_tokens": 8,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 658,
+      "pct": 87.73333333333333,
+      "ci95": [
+        85.19129818002672,
+        89.8907880301267
+      ],
+      "max_tokens": 1536,
+      "pending": 13
+    },
+    "refused": 0,
+    "truncated": 16,
+    "median_latency_s": 0.31
+  }
+]

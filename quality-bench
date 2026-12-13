@@ -1084,6 +1084,25 @@ def regrade(path, items_path):
     print_summary(summarise(rows))
 
 
+def write_summary(out_path):
+    """Write `<out>.json` beside `<out>.jsonl`: the summary the dashboard joins onto speed rows.
+
+    The dashboard reads only `quality*.json`, never the jsonl, so a run without it is
+    invisible on the quality charts (every run from 2026-12-03 to 12-11 was, until this).
+    Rewritten after every run from everything in the jsonl, so it never goes stale.
+    """
+    out_path = Path(out_path)
+    try:
+        _, rows = load_done(out_path)
+        summaries = summarise(rows)
+        if summaries:
+            out_path.with_suffix(".json").write_text(json.dumps(summaries, indent=2) + "\n")
+            return out_path.with_suffix(".json")
+    except OSError as exc:
+        print(f"could not write the summary for {out_path}: {exc}", file=sys.stderr)
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Grade local models on fixed GSM8K, MMLU, and LiveCodeBench item sets."
@@ -1273,6 +1292,7 @@ def main():
                             flush=True,
                         )
     finally:
+        write_summary(out_path)  # even when interrupted: what was done is still scored
         proc = _fm_state.get("proc")
         if proc and proc.poll() is None:
             proc.terminate()
@@ -1280,6 +1300,7 @@ def main():
     _, rows = load_done(out_path)
     print()
     print_summary(summarise(rows))
+    print(f"summary -> {out_path.with_suffix('.json')}")
 
 
 if __name__ == "__main__":

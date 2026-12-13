@@ -1,0 +1,25 @@
+[
+  {
+    "model": "unsloth/qwen4-35b-a3b@ud-q4_k_m",
+    "backend": "splash",
+    "engine": "splash",
+    "target": "unsloth/qwen4-35b-a3b@ud-q4_k_m",
+    "mode": "effort-low",
+    "machine": "M5 Ultra 256 GB",
+    "n": 175,
+    "code": {
+      "n": 175,
+      "correct": 93,
+      "pct": 53.142857142857146,
+      "ci95": [
+        45.761419617111414,
+        60.389274628522706
+      ],
+      "max_tokens": 16384,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 62,
+    "median_latency_s": 10.525
+  }
+]

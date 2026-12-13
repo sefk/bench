@@ -1027,6 +1027,35 @@ class UnloadKeepTests(unittest.TestCase):
         self.assertEqual(self.calls, ["unload"])
 
 
+class WriteSummaryTests(unittest.TestCase):
+    """The dashboard reads quality*.json, so every run must leave one beside its jsonl."""
+
+    def test_summary_is_written_next_to_the_jsonl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "quality.jsonl"
+            rows = [
+                {"model": "m", "backend": "lmstudio", "engine": "lmstudio", "machine": "X", "mode": "no-think",
+                 "id": f"gsm8k-{i}", "task": "gsm8k", "subject": None, "expected": "1", "got": "1",
+                 "correct": i % 2 == 0, "refused": False, "finish_reason": "stop", "max_tokens": 1536,
+                 "completion_tokens": 10, "reasoning_tokens": 0, "prompt_tokens": 5, "latency_s": 1.0,
+                 "error": None, "text": ""}
+                for i in range(4)
+            ]
+            out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            written = quality.write_summary(out)
+            self.assertEqual(written, Path(tmp) / "quality.json")
+            data = json.loads(written.read_text())
+            self.assertEqual(data[0]["model"], "m")
+            self.assertEqual(data[0]["gsm8k"]["correct"], 2)
+
+    def test_nothing_to_summarise_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "quality.jsonl"
+            out.write_text("")
+            self.assertIsNone(quality.write_summary(out))
+            self.assertFalse((Path(tmp) / "quality.json").exists())
+
+
 def time_year(ts):
     import datetime as dt
     return dt.datetime.fromtimestamp(ts).year

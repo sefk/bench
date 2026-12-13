@@ -1,0 +1,47 @@
+[
+  {
+    "model": "unsloth/qwen4-35b-a3b@ud-q4_k_m",
+    "backend": "splash",
+    "engine": "splash",
+    "target": "unsloth/qwen4-35b-a3b@ud-q4_k_m",
+    "mode": "effort-low",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 242,
+      "pct": 96.8,
+      "ci95": [
+        93.81368887054249,
+        98.36978302689276
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 423,
+      "pct": 84.6,
+      "ci95": [
+        81.17339597150402,
+        87.49898042615746
+      ],
+      "max_tokens": 1024,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 665,
+      "pct": 88.66666666666667,
+      "ci95": [
+        86.1981069810534,
+        90.74113330496957
+      ],
+      "max_tokens": 1536,
+      "pending": 27
+    },
+    "refused": 0,
+    "truncated": 27,
+    "median_latency_s": 0.335
+  }
+]

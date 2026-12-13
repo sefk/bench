@@ -1,0 +1,92 @@
+[
+  {
+    "model": "qwen/qwen4-35b-a3b",
+    "backend": "lmstudio",
+    "engine": "lmstudio",
+    "target": "qwen/qwen4-35b-a3b",
+    "mode": "effort-low",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 240,
+      "pct": 96.0,
+      "ci95": [
+        92.79465354073034,
+        97.8130325123043
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 436,
+      "pct": 87.2,
+      "ci95": [
+        83.98536717738025,
+        89.84736120392054
+      ],
+      "max_tokens": 1024,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 676,
+      "pct": 90.13333333333334,
+      "ci95": [
+        87.79016629166823,
+        92.0674589707211
+      ],
+      "max_tokens": 1536,
+      "pending": 10
+    },
+    "refused": 0,
+    "truncated": 10,
+    "median_latency_s": 0.659
+  },
+  {
+    "model": "qwen3.8-flash-next@q8_0",
+    "backend": "lmstudio",
+    "engine": "lmstudio",
+    "target": "qwen3.8-flash-next@q8_0",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 241,
+      "pct": 96.4,
+      "ci95": [
+        93.30088524397114,
+        98.0946937312638
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 415,
+      "pct": 83.0,
+      "ci95": [
+        79.45876062593025,
+        86.03801455103012
+      ],
+      "max_tokens": 8,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 656,
+      "pct": 87.46666666666667,
+      "ci95": [
+        84.90445453594567,
+        89.64701622395933
+      ],
+      "max_tokens": 1536,
+      "pending": 14
+    },
+    "refused": 0,
+    "truncated": 16,
+    "median_latency_s": 0.335
+  }
+]
