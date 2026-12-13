@@ -487,3 +487,6 @@ details.fold[open] > summary::before { content: "\25BE"; }
 .report ol.findings { padding-left: 20px; }
 .report ol.findings li { margin-bottom: 14px; font-size: 14px; line-height: 1.6; }
 .report ol.findings li > b { font-weight: 600; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+#mailBody th.txt, #mailBody td.txt { text-align: left; }
+#mailBody th.num { text-align: right; }

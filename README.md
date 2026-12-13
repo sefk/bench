@@ -137,6 +137,16 @@ lms load unsloth/qwen4-35b-a3b --identifier unsloth/qwen4-35b-a3b --parallel 8 -
 Concurrency rows stay out of the dashboard's single-stream charts; mind the prompt
 size, since N long prompts at once is N times the prefill.
 
+#### Mail index quality
+
+The dashboard's Mail index quality tab compares models on a real workload:
+westmarch's mail jobs, thread summaries (`maildigest`) and attachment OCR. The
+runs happen in westmarch (`manage.py maildigest --model X --thread …` and
+`--compare A B`; every OCR model's reading is kept in `AttachmentOcr`). Only the
+aggregates come here, as `results/DATE/mailindex-quality.json`: speeds, counts,
+topic agreement and generic notes on what differed. No mail text, because this
+repo is public. The newest such file is the one shown.
+
 #### Engines
 
 `runtime` says what the weights are (MLX or GGUF); `engine` says which server

@@ -125,6 +125,12 @@
         "body": "Flash-Next at 186 GB fits beside the 36 GB workhorse and little else under LM Studio's loading guardrail. Anything that starts it has to unload the rest first, and anything that tidies up with `lms unload --all` takes the workhorse with it.",
         "tab": "config",
         "tab_label": "Configurations"
+      },
+      {
+        "title": "The utility model is the right one for mail",
+        "body": "On westmarch's thread summaries qwen4-35b-a3b matched or beat qwen3.8-flash-next (first person every time, more open questions found) at about a seventh of the time, and it reads attachments about five times faster. Flash-Next still reads small or stylised text in images better.",
+        "tab": "mail",
+        "tab_label": "Mail index quality"
       }
     ],
     "caveats": [

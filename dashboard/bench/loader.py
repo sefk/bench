@@ -372,6 +372,29 @@ def load_concurrency(results_dir: Path) -> list[dict]:
     return rows
 
 
+MAIL_QUALITY_PREFIX = "mailindex-quality"
+
+
+def load_mail_quality(results_dir: Path) -> dict:
+    """The newest `mailindex-quality*.json`: how the local models did on
+    westmarch's mail jobs (thread summaries, attachment OCR). Aggregates only;
+    the mail itself never comes here. {} if there is none."""
+    results_dir = Path(results_dir)
+    if not results_dir.exists():
+        return {}
+    paths = sorted(results_dir.glob(f"*/{MAIL_QUALITY_PREFIX}*.json"), key=lambda p: (p.parent.name, p.name))
+    for path in reversed(paths):
+        try:
+            with path.open() as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict):
+            data.setdefault("date", path.parent.name)
+            return data
+    return {}
+
+
 def sizeIndexKey(size):
     """short first, then by token count, for a stable order of a sweep's rows."""
     if size == "short":

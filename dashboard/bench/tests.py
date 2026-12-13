@@ -224,6 +224,17 @@ class LoaderTests(SimpleTestCase):
         # none of them, the one-stream row included, is a single-stream speed row
         self.assertEqual([r for r in load_rows(self.results_dir, force=True) if r["date"] == "2026-12-13"], [])
 
+    def test_mail_quality_newest_file_and_not_a_speed_row(self):
+        from .loader import load_mail_quality
+        self.assertEqual(load_mail_quality(self.results_dir), {})
+        for date, headline in (("2026-12-01", "old"), ("2026-12-13", "new")):
+            d = self.results_dir / date
+            d.mkdir(exist_ok=True)
+            (d / "mailindex-quality.json").write_text(json.dumps({"kind": "mailindex-quality", "headline": headline}))
+        data = load_mail_quality(self.results_dir)
+        self.assertEqual((data["headline"], data["date"]), ("new", "2026-12-13"))
+        self.assertEqual([r for r in load_rows(self.results_dir, force=True) if r["date"] == "2026-12-13"], [])
+
     def test_legacy_engine(self):
         self.assertEqual(legacy_engine({"model": "qwen/qwen3.6-27b@4bit"}), "lmstudio")
         self.assertEqual(legacy_engine({"model": "fm:system"}), "fm")
@@ -578,7 +589,7 @@ class ViewTests(SimpleTestCase):
         for cmp in c["compare"]:
             for key in ("label", "variant", "engine"):
                 self.assertTrue(cmp.get(key), key)
-        tabs = {"config", "quality", "speed", "concurrency", "table", "archive"}
+        tabs = {"config", "quality", "speed", "concurrency", "mail", "table", "archive"}
         for f in c["findings"]:
             self.assertIn(f["tab"], tabs, f["title"])
             self.assertTrue(f["tab_label"] and f["body"], f["title"])
@@ -589,6 +600,18 @@ class ViewTests(SimpleTestCase):
         for row in data["rows"]:
             for key in ("variant", "engine", "size", "concurrency", "agg_tps", "decode_tps", "ttft_p95", "failures"):
                 self.assertIn(key, row)
+
+    def test_api_mail_quality_serves_the_comparison(self):
+        self.assertEqual(self.client.get("/api/mail-quality/").json(), {})
+        real = Path(__file__).resolve().parents[2] / "results" / "2026-12-13" / "mailindex-quality.json"
+        (self.results_dir / "2026-08-03" / "mailindex-quality.json").write_text(real.read_text())
+        data = self.client.get("/api/mail-quality/").json()
+        self.assertTrue(data["headline"] and data["recommendation"])
+        for part in ("digest", "ocr"):
+            self.assertEqual(len(data[part]["models"]), 2)
+            for m in data[part]["models"]:
+                self.assertIn("median_s", m)
+                self.assertIn("engine", m)
 
     def test_options_missing_file_is_empty(self):
         from .loader import load_options

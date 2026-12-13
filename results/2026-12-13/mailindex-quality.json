@@ -1,0 +1,58 @@
+{
+  "kind": "mailindex-quality",
+  "date": "2026-12-13",
+  "machine": "M5 Ultra 256 GB",
+  "source": "westmarch mailindex: maildigest (thread summaries) and attachment OCR, run against my own mail. Only aggregates are published here; no mail text.",
+  "headline": "For summarising and reading mail, the utility model unsloth/qwen4-35b-a3b matches or beats qwen3.8-flash-next at a sixth to a tenth of the time. Flash-Next still reads hard, tiny text in images better.",
+  "recommendation": [
+    "Thread summaries: unsloth/qwen4-35b-a3b. Same or better summaries, it keeps to the prompt, and a full run of about 21,800 threads takes 3 to 4 hours instead of about 25.",
+    "Attachment OCR: keep the readings Flash-Next already made, and read new attachments with qwen4 for speed. Flash-Next is better on small or stylised text; qwen4 is better at describing photos."
+  ],
+  "digest": {
+    "task": "One JSON index entry per email thread I wrote in: summary, topic (+ up to 2 'also' topics), people, organisations, dates, amounts, commitments, open question, keywords. Structured output (json_schema), temperature 0, thinking off.",
+    "prompt_version": "v2",
+    "threads": 40,
+    "sample": "20 threads, about two per year from 2014 to 2026, plus 20 recent ones",
+    "models": [
+      {"model": "unsloth/qwen4-35b-a3b", "engine": "splash", "concurrency": 3, "median_s": 1.57, "mean_s": 1.63,
+       "prompt_tokens": 1292, "completion_tokens": 210, "summary_words": 29.4, "open_questions": 14,
+       "first_person_slips": 0, "with_also": 19, "people_mean": 1.65, "keywords_mean": 6.1, "failures": 0},
+      {"model": "qwen3.8-flash-next", "engine": "llama.cpp", "concurrency": 4, "median_s": 10.83, "mean_s": 16.49,
+       "prompt_tokens": 1281, "completion_tokens": 252, "summary_words": 27.5, "open_questions": 8,
+       "first_person_slips": 28, "with_also": 36, "people_mean": 1.9, "keywords_mean": 5.2, "failures": 0,
+       "note": "9 of 40 first requests failed with HTTP 500 while the 189 GB model was loading on demand; they were retried and are not counted."}
+    ],
+    "agreement": {"same_topic": 32, "any_topic_shared": 40, "of": 40},
+    "findings": [
+      "qwen4 keeps to 'write as the owner, in the first person' every time; Flash-Next wrote 'the owner …' or the owner's name in 28 of 40 summaries.",
+      "qwen4 named an open question in 14 threads, Flash-Next in 8. qwen4's were the more specific (which time slot, which payment, who replies next).",
+      "qwen4 keeps more concrete detail: amounts, dates, item names, what was decided.",
+      "Flash-Next made two factual slips in 40: it turned 'near the thing I mentioned' into 'was the thing I mentioned', and named the wrong mail client.",
+      "Flash-Next adds a secondary topic almost always (36 of 40), often a weak one; qwen4 adds one about half the time (19 of 40).",
+      "Both lists of people are names, never addresses: the prompt shows each address with its contact's name, and any address that slips through is swapped or dropped."
+    ],
+    "earlier": [
+      {"what": "Prompt v1, 20 threads: qwen/qwen3.6-35b-a3b against unsloth/qwen4-35b-a3b, one request at a time",
+       "median_s": {"qwen/qwen3.6-35b-a3b": 2.9, "unsloth/qwen4-35b-a3b": 0.7}, "same_topic": 13, "of": 20,
+       "outcome": "qwen4 was more specific and found more open questions. Its people lists sometimes held email addresses, and the 13-topic list had no home for career mail, which led to prompt v2 (names from contacts, at most ~8 people, every topic defined, a career topic, and 'also')."}
+    ]
+  },
+  "ocr": {
+    "task": "Transcribe all legible text in an image attachment (or a scanned PDF page by page); a photo with no text gets a one-line description.",
+    "attachments": 135,
+    "by_type": {"image/png": 103, "image/jpeg": 28, "application/pdf": 4},
+    "word_similarity": {"median": 0.94, "at_least_0_9": 85, "0_6_to_0_9": 33, "below_0_6": 17},
+    "models": [
+      {"model": "unsloth/qwen4-35b-a3b", "engine": "splash", "median_s": 1.2, "chars": 74662, "empty": 0, "repetition_loops": 0},
+      {"model": "qwen3.8-flash-next", "engine": "llama.cpp", "median_s": 5.6, "chars": 76466, "empty": 0, "repetition_loops": 0,
+       "note": "LM Studio ignores reasoning_effort 'low' for this model, so it reasons before answering."}
+    ],
+    "timing_sample": 10,
+    "findings": [
+      "Where the two disagree most it is small or stylised text, and Flash-Next is the one that's right: a crane's maker and model read the same on two photos and match a real product, where qwen4 guessed two different names.",
+      "On photos without text both write a sensible description; qwen4's are longer and more specific.",
+      "On a street map both get most names and each misses a few.",
+      "Neither returned an empty reading or a repetition loop."
+    ]
+  }
+}

@@ -8,7 +8,7 @@
         "machine", "engine", "temp", "version", "arch", "quant", "precision", "runtime", "date",
     ];
     const SIZE_ORDER = ["short", "1000tok", "4000tok", "16000tok"];
-    const TABS = ["conclusions", "config", "quality", "speed", "concurrency", "table", "archive"];
+    const TABS = ["conclusions", "config", "quality", "speed", "concurrency", "mail", "table", "archive"];
     // The three New Mac tabs became sections of one archive tab once the
     // machine was chosen; old links still land there.
     const LEGACY_TABS = { candidates: "archive", vstoday: "archive", vsclaude: "archive" };
@@ -218,14 +218,16 @@
     // ---- data load -------------------------------------------------------
 
     async function loadData() {
-        const [metaResp, rowsResp, newMacResp, optionsResp, concResp] = await Promise.all([
+        const [metaResp, rowsResp, newMacResp, optionsResp, concResp, mailResp] = await Promise.all([
             fetch("/api/meta/"),
             fetch("/api/rows/"),
             fetch("/api/new-mac/"),
             fetch("/api/options/"),
             fetch("/api/concurrency/"),
+            fetch("/api/mail-quality/"),
         ]);
         state.conc = (await concResp.json()).rows;
+        state.mail = await mailResp.json();
         state.meta = await metaResp.json();
         state.rows = (await rowsResp.json()).rows;
         state.newMac = await newMacResp.json();
@@ -1814,6 +1816,117 @@
         return p;
     }
 
+    // ---- mail index quality tab ---------------------------------------------
+    // How the local models do on westmarch's mail jobs, from the newest
+    // results/<date>/mailindex-quality*.json. Aggregates only. The filter pane
+    // does not apply.
+
+    const MAIL_DIGEST_COLS = [
+        ["model", "Model"], ["engine", "Engine"], ["concurrency", "In flight"],
+        ["median_s", "Median s/thread"], ["mean_s", "Mean s/thread"],
+        ["completion_tokens", "Out tokens"], ["summary_words", "Summary words"],
+        ["open_questions", "Open questions"], ["first_person_slips", "Not first person"],
+        ["with_also", "With 'also'"], ["people_mean", "People/thread"], ["failures", "Failures"],
+    ];
+    const MAIL_OCR_COLS = [
+        ["model", "Model"], ["engine", "Engine"], ["median_s", "Median s/attachment"],
+        ["chars", "Characters"], ["empty", "Empty"], ["repetition_loops", "Repetition loops"],
+    ];
+
+    function mailTable(models, cols) {
+        const wrap = el("div", "table-wrap");
+        const table = el("table");
+        const tr = el("tr");
+        for (const [key, label] of cols) {
+            const numeric = models.some((m) => typeof m[key] === "number");
+            tr.append(el("th", numeric ? "num" : "txt", label));
+        }
+        table.append(el("thead"));
+        table.tHead.append(tr);
+        const body = el("tbody");
+        for (const m of models) {
+            const row = el("tr");
+            for (const [key] of cols) {
+                const v = m[key];
+                row.append(el("td", typeof v === "number" ? "num" : "txt",
+                    v === undefined || v === null ? "" : typeof v === "number" ? v.toLocaleString() : String(v)));
+            }
+            body.append(row);
+        }
+        table.append(body);
+        wrap.append(table);
+        const notes = models.filter((m) => m.note).map((m) => `${m.model}: ${m.note}`);
+        return notes.length ? [wrap, ...notes.map((n) => el("p", "hint", n))] : [wrap];
+    }
+
+    function mailFindings(title, items) {
+        const box = el("div");
+        box.append(el("h2", null, title));
+        const ul = el("ul");
+        for (const t of items) ul.append(el("li", null, t));
+        box.append(ul);
+        return box;
+    }
+
+    function renderMailTab() {
+        const body = document.getElementById("mailBody");
+        body.innerHTML = "";
+        const d = state.mail;
+        if (!d || !d.digest) {
+            body.append(el("p", "hint", "No results/<date>/mailindex-quality.json yet."));
+            return;
+        }
+        body.append(el("div", "headline", d.headline));
+        body.append(el("div", "asof", `Measured on ${d.machine}, ${d.date}. ${d.source}`));
+        body.append(mailFindings("Recommendation", d.recommendation));
+
+        const g = d.digest;
+        body.append(el("h2", null, `Thread summaries: ${g.threads} threads, prompt ${g.prompt_version}`));
+        body.append(el("p", "hint", `${g.task} Sample: ${g.sample}.`));
+        const cw = el("div", "chart-wrap");
+        cw.style.height = "220px";
+        const canvas = el("canvas");
+        canvas.id = "mailSpeedChart";
+        cw.append(canvas);
+        body.append(cw);
+        body.append(...mailTable(g.models, MAIL_DIGEST_COLS));
+        const a = g.agreement;
+        body.append(el("p", "hint",
+            `Same main topic on ${a.same_topic} of ${a.of} threads; a topic in common (main or 'also') on ${a.any_topic_shared} of ${a.of}.`));
+        body.append(mailFindings("What differed", g.findings));
+        for (const e of g.earlier || []) {
+            const medians = Object.entries(e.median_s).map(([m, s]) => `${m} ${s}s`).join(", ");
+            body.append(el("p", "hint", `Earlier: ${e.what}. Median ${medians}; same topic on ${e.same_topic} of ${e.of}. ${e.outcome}`));
+        }
+
+        const o = d.ocr;
+        body.append(el("h2", null, `Attachment OCR: ${o.attachments} attachments read by both models`));
+        const types = Object.entries(o.by_type).map(([t, n]) => `${n} ${t}`).join(", ");
+        const w = o.word_similarity;
+        body.append(el("p", "hint", `${o.task} Types: ${types}. Word-level similarity between the two readings: median ${w.median}; ` +
+            `${w.at_least_0_9} at 0.9 or more, ${w["0_6_to_0_9"]} from 0.6 to 0.9, ${w.below_0_6} below 0.6. Times from ${o.timing_sample} attachments read by each model in turn.`));
+        body.append(...mailTable(o.models, MAIL_OCR_COLS));
+        body.append(mailFindings("What differed", o.findings));
+
+        const models = [...new Set([...g.models, ...o.models].map((m) => m.model))];
+        const lookup = (list, m) => (list.find((x) => x.model === m) || {}).median_s ?? null;
+        drawChart("mailSpeedChart", {
+            type: "bar",
+            data: {
+                labels: ["Summary, s per thread", "OCR, s per attachment"],
+                datasets: models.map((m) => ({
+                    label: m, backgroundColor: colorFor(m),
+                    data: [lookup(g.models, m), lookup(o.models, m)],
+                })),
+            },
+            options: {
+                indexAxis: "y", maintainAspectRatio: false, animation: false,
+                plugins: { title: { display: true, text: "Median seconds per item (lower is better)" } },
+                scales: { x: { beginAtZero: true, title: { display: true, text: "seconds" } } },
+            },
+        });
+    }
+
     function renderConclusionsTab() {
         const data = state.options.conclusions;
         const toggle = document.getElementById("conclusionsLayout");
@@ -1932,6 +2045,8 @@
         for (const dim of ["engine", "temp", "machine"]) state.view[dim] = new Set(rows.map((r) => r[dim]));
         if (state.tab === "concurrency") {
             renderConcurrencyTab();
+        } else if (state.tab === "mail") {
+            renderMailTab();
         } else if (state.tab === "conclusions") {
             renderConclusionsTab();
         } else if (state.tab === "config") {

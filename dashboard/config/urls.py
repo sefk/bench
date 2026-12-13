@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/new-mac/", views.api_new_mac, name="api_new_mac"),
     path("api/options/", views.api_options, name="api_options"),
     path("api/concurrency/", views.api_concurrency, name="api_concurrency"),
+    path("api/mail-quality/", views.api_mail_quality, name="api_mail_quality"),
 ]
