@@ -343,6 +343,45 @@ def load_rows(results_dir: Path, force: bool = False) -> list[dict]:
         return _CACHE["rows"]
 
 
+def load_concurrency(results_dir: Path) -> list[dict]:
+    """The rows `lmstudio-bench --concurrency` wrote (they carry `agg_tps`), flattened like
+    the single-stream rows but kept apart from them: one row per (model, engine, slots, prompt
+    size, concurrency). Not cached; there are few and a sweep is rare."""
+    results_dir = Path(results_dir)
+    rows: list[dict] = []
+    for path in _iter_result_files(results_dir):
+        try:
+            with path.open() as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, list):
+            continue
+        for raw_row in data:
+            if not isinstance(raw_row, dict) or "agg_tps" not in raw_row:
+                continue
+            row = dict(raw_row)
+            row["date"] = path.parent.name
+            row["source_file"] = path.name
+            row.setdefault("machine", LEGACY_MACHINE)
+            row["engine"] = legacy_engine(row)
+            row["temp"] = f"{row.get('temperature') or 0:g}"
+            row.update(derive_dimensions(row.get("model", "")))
+            rows.append(row)
+    rows.sort(key=lambda r: (r["date"], r["variant"], r.get("slots") or 0, sizeIndexKey(r.get("size")), r.get("concurrency") or 1))
+    return rows
+
+
+def sizeIndexKey(size):
+    """short first, then by token count, for a stable order of a sweep's rows."""
+    if size == "short":
+        return 0
+    try:
+        return int(str(size).rstrip("tok"))
+    except ValueError:
+        return 10**9
+
+
 def _read_rows(results_dir: Path) -> list[dict]:
     rows: list[dict] = []
     for path in _iter_result_files(results_dir):
@@ -358,7 +397,9 @@ def _read_rows(results_dir: Path) -> list[dict]:
             # A concurrency row (N simultaneous streams) measures something else: averaged
             # into the single-stream rows it would drag every speed chart toward whatever
             # N it was. They are kept in the files and left out of these rows.
-            if (raw_row.get("concurrency") or 1) > 1:
+            # (A sweep's one-stream rows carry agg_tps too and go the same way: another
+            # completion length and a possibly narrowed slot count are not the speed rows.)
+            if (raw_row.get("concurrency") or 1) > 1 or "agg_tps" in raw_row:
                 continue
             row = dict(raw_row)
             row["date"] = date

@@ -8,7 +8,7 @@
         "machine", "engine", "temp", "version", "arch", "quant", "precision", "runtime", "date",
     ];
     const SIZE_ORDER = ["short", "1000tok", "4000tok", "16000tok"];
-    const TABS = ["conclusions", "config", "quality", "speed", "table", "archive"];
+    const TABS = ["conclusions", "config", "quality", "speed", "concurrency", "table", "archive"];
     // The three New Mac tabs became sections of one archive tab once the
     // machine was chosen; old links still land there.
     const LEGACY_TABS = { candidates: "archive", vstoday: "archive", vsclaude: "archive" };
@@ -63,6 +63,11 @@
         tab: "conclusions",
         // conclusions tab: "cards" or "report"
         cLayout: "cards",
+        // concurrency tab
+        ccSeries: "",
+        ccSlots: "",
+        ccMeasure: "agg_tps",
+        ccSize: "",
         // quality tab
         qSize: "4000tok",
         qSpeed: "gen_tps",
@@ -131,7 +136,7 @@
 
     // ---- URL state -----------------------------------------------------
 
-    const URL_KEYS = ["tab", "cLayout", "qSize", "qSpeed", "qQuality", "measure", "seriesBy", "compareSize", "tSpeed", "tSize", "cSpeed"];
+    const URL_KEYS = ["tab", "cLayout", "ccSeries", "ccSlots", "ccMeasure", "ccSize", "qSize", "qSpeed", "qQuality", "measure", "seriesBy", "compareSize", "tSpeed", "tSize", "cSpeed"];
 
     // Rebuilds the whole view from the URL, falling back to defaults for
     // anything it does not mention -- so Back to a URL without a parameter
@@ -213,12 +218,14 @@
     // ---- data load -------------------------------------------------------
 
     async function loadData() {
-        const [metaResp, rowsResp, newMacResp, optionsResp] = await Promise.all([
+        const [metaResp, rowsResp, newMacResp, optionsResp, concResp] = await Promise.all([
             fetch("/api/meta/"),
             fetch("/api/rows/"),
             fetch("/api/new-mac/"),
             fetch("/api/options/"),
+            fetch("/api/concurrency/"),
         ]);
+        state.conc = (await concResp.json()).rows;
         state.meta = await metaResp.json();
         state.rows = (await rowsResp.json()).rows;
         state.newMac = await newMacResp.json();
@@ -1540,6 +1547,220 @@
     // and a container inside a hidden tab has no size.
     // `push` is false when the view is being drawn *from* the URL (first load,
     // Back/Forward); then the URL is only normalised, never added to history.
+    // ---- concurrency tab -----------------------------------------------------
+    //
+    // Rows from `lmstudio-bench --concurrency`: N simultaneous streams per round, at several
+    // prompt sizes and slot counts. They never mix with the single-stream rows.
+
+    const CONC_MEASURES = [
+        { value: "agg_tps", label: "Aggregate throughput (tok/s)" },
+        { value: "speedup", label: "Aggregate vs one stream (x)" },
+        { value: "decode_tps", label: "Per-stream decode (tok/s)" },
+        { value: "ttft_p95", label: "First token, p95 (s)" },
+        { value: "wall_s", label: "Round wall time (s)" },
+    ];
+
+    function tokenText(n) {
+        return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.round(n));
+    }
+
+    function requestLabel(row) {
+        return `${row.size} (~${tokenText(row.prompt_tokens)} tokens)`;
+    }
+
+    // The newest row for each (slots, size, concurrency) of one model on one engine.
+    function concCells(rows) {
+        const cells = new Map();
+        for (const r of rows) {
+            const key = `${r.slots}|${r.size}|${r.concurrency}`;
+            const old = cells.get(key);
+            if (!old || r.date > old.date) cells.set(key, r);
+        }
+        return Array.from(cells.values());
+    }
+
+    function concValue(cell, measure, cells) {
+        if (measure !== "speedup") return cell[measure];
+        const one = cells.find((c) => c.slots === cell.slots && c.size === cell.size && c.concurrency === 1);
+        return one && isNum(one.agg_tps) && one.agg_tps > 0 ? cell.agg_tps / one.agg_tps : null;
+    }
+
+    function concDatasets(cells, groupKey, groupLabel, levels, measure, colorOf) {
+        const groups = new Map();
+        for (const c of cells) {
+            const g = c[groupKey];
+            if (!groups.has(g)) groups.set(g, []);
+            groups.get(g).push(c);
+        }
+        const datasets = [];
+        for (const [g, list] of groups) {
+            const present = levels
+                .map((n) => list.find((x) => x.concurrency === n))
+                .filter((c) => c && isNum(concValue(c, measure, cells)));
+            datasets.push({
+                label: groupLabel(g, list[0]),
+                data: present.map((c) => ({ x: c.concurrency, y: concValue(c, measure, cells) })),
+                cells: present,
+                borderColor: colorOf(g),
+                backgroundColor: colorOf(g),
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                tension: 0.1,
+                spanGaps: true,
+            });
+        }
+        if (measure === "speedup") {
+            datasets.push({
+                label: "ideal (linear)",
+                data: levels.map((n) => ({ x: n, y: n })),
+                borderColor: "#9ca3af",
+                backgroundColor: "#9ca3af",
+                borderDash: [6, 4],
+                pointRadius: 0,
+                tension: 0,
+            });
+        }
+        return datasets;
+    }
+
+    function concChart(canvasId, datasets, levels, measure) {
+        const label = (CONC_MEASURES.find((m) => m.value === measure) || {}).label || measure;
+        drawChart(canvasId, {
+            type: "line",
+            data: { datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "nearest", intersect: false },
+                scales: {
+                    // A numeric axis, so perfect scaling is a straight line; ticks only at the tested levels.
+                    x: {
+                        type: "linear",
+                        min: levels[0],
+                        max: levels[levels.length - 1],
+                        title: { display: true, text: "simultaneous requests" },
+                        afterBuildTicks: (axis) => { axis.ticks = levels.map((v) => ({ value: v })); },
+                        ticks: { callback: (v) => String(v) },
+                    },
+                    y: { beginAtZero: true, title: { display: true, text: label } },
+                },
+                plugins: {
+                    legend: { position: "bottom" },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const c = ctx.dataset.cells && ctx.dataset.cells[ctx.dataIndex];
+                                if (!c) return `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`;
+                                return [
+                                    `${ctx.dataset.label}: ${fmt(Math.round(ctx.parsed.y * 100) / 100)}`,
+                                    `${c.concurrency} requests, ${c.slots} slots, ${c.streams} streams, ${c.failures} failed`,
+                                    `per stream ${fmt(Math.round(c.decode_tps))} tok/s, first token p95 ${fmt(Math.round(c.ttft_p95 * 100) / 100)} s`,
+                                    `${c.date}`,
+                                ];
+                            },
+                        },
+                    },
+                },
+            },
+        });
+    }
+
+    function renderConcurrencyTab() {
+        const hint = document.getElementById("ccHint");
+        const rows = (state.conc || []).filter(
+            (r) => state.filters.machine.has(r.machine) && state.filters.engine.has(r.engine)
+        );
+        const seriesOf = (r) => `${r.variant}|${r.engine}`;
+        const seriesRows = new Map();
+        for (const r of rows) {
+            if (!seriesRows.has(seriesOf(r))) seriesRows.set(seriesOf(r), []);
+            seriesRows.get(seriesOf(r)).push(r);
+        }
+        if (!seriesRows.size) {
+            hint.textContent = "No concurrency runs match the current filters (the machine and engine filters apply here). "
+                + "Run lmstudio-bench --concurrency 1,2,4,8 to add some.";
+            for (const id of ["ccSeries", "ccSlots", "ccMeasure", "ccSize"]) document.getElementById(id).innerHTML = "";
+            for (const id of ["ccChart", "ccSlotsChart"]) if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+            document.querySelector("#ccTable thead tr").innerHTML = "";
+            document.querySelector("#ccTable tbody").innerHTML = "";
+            return;
+        }
+
+        // Newest run first.
+        const order = Array.from(seriesRows.keys()).sort((a, b) => {
+            const newest = (k) => seriesRows.get(k).reduce((m, r) => (r.date > m ? r.date : m), "");
+            return newest(b).localeCompare(newest(a)) || a.localeCompare(b);
+        });
+        bindSelect(fillSelect("ccSeries", order.map((k) => {
+            const [variant, engine] = k.split("|");
+            return { value: k, label: `${variant} on ${engine}` };
+        }), state.ccSeries), "ccSeries");
+        const mine = seriesRows.get(state.ccSeries);
+
+        const slotValues = Array.from(new Set(mine.map((r) => String(r.slots)))).sort((a, b) => Number(a) - Number(b));
+        if (!slotValues.includes(state.ccSlots)) state.ccSlots = slotValues.includes("4") ? "4" : slotValues[0];
+        bindSelect(fillSelect("ccSlots", slotValues.map((v) => ({ value: v, label: `${v} slot${v === "1" ? "" : "s"}` })), state.ccSlots), "ccSlots");
+        bindSelect(fillSelect("ccMeasure", CONC_MEASURES, state.ccMeasure), "ccMeasure");
+
+        const allCells = concCells(mine);
+        const levels = Array.from(new Set(allCells.map((c) => c.concurrency))).sort((a, b) => a - b);
+        const machines = Array.from(new Set(mine.map((r) => r.machine))).join(", ");
+        hint.textContent = `${machines}. Each point is the median of the rounds in one run; `
+            + `the slot count is how many requests the server was loaded to run at once.`;
+
+        // 1: concurrency on x, one line per kind of request, at the chosen slot count
+        const slotCells = allCells.filter((c) => String(c.slots) === state.ccSlots);
+        const sizes = Array.from(new Set(slotCells.map((c) => c.size))).sort((a, b) => sizeIndex(a) - sizeIndex(b));
+        const sizeLabels = new Map(sizes.map((s) => [s, requestLabel(slotCells.find((c) => c.size === s))]));
+        const explain = {
+            agg_tps: "Every token generated, over the round's wall time from the moment the requests left, prefill included.",
+            speedup: "Aggregate throughput as a multiple of one request on its own; the dashed line is perfect scaling.",
+            decode_tps: "One stream's decode speed while the others were running.",
+            ttft_p95: "The slowest first token among the streams (95th percentile): a queued request waits for a free slot.",
+            wall_s: "From the moment the requests left to the last one finishing.",
+        }[state.ccMeasure] || "";
+        document.getElementById("ccExplain").textContent =
+            `One line per kind of request; each point is the median of the rounds in which N requests were sent at the same moment. ${explain}`;
+        document.getElementById("ccTitle1").textContent =
+            `${(CONC_MEASURES.find((m) => m.value === state.ccMeasure) || {}).label || state.ccMeasure} by concurrency, ${state.ccSlots} slot${state.ccSlots === "1" ? "" : "s"}`;
+        concChart("ccChart",
+            concDatasets(slotCells, "size", (g) => sizeLabels.get(g), levels, state.ccMeasure, (g) => colorFor("cc:" + g)),
+            levels, state.ccMeasure);
+
+        // 2: the same measure for one kind of request, one line per slot count
+        const allSizes = Array.from(new Set(allCells.map((c) => c.size))).sort((a, b) => sizeIndex(a) - sizeIndex(b));
+        if (!allSizes.includes(state.ccSize)) state.ccSize = allSizes.includes("4000tok") ? "4000tok" : allSizes[0];
+        bindSelect(fillSelect("ccSize", allSizes.map((s) => ({
+            value: s, label: requestLabel(allCells.find((c) => c.size === s)),
+        })), state.ccSize), "ccSize");
+        const sizeCells = allCells.filter((c) => c.size === state.ccSize);
+        document.getElementById("ccTitle2").textContent = "By slot count";
+        concChart("ccSlotsChart",
+            concDatasets(sizeCells, "slots", (g) => `${g} slot${Number(g) === 1 ? "" : "s"}`, levels, state.ccMeasure, (g) => colorFor("slots:" + g)),
+            levels, state.ccMeasure);
+
+        // the numbers behind chart 1
+        const head = document.querySelector("#ccTable thead tr");
+        head.innerHTML = "";
+        for (const h of ["request", "streams", "slots", "aggregate tok/s", "vs one stream", "per-stream tok/s", "first token p50", "first token p95", "round wall", "failed"]) {
+            head.append(el("th", null, h));
+        }
+        const body = document.querySelector("#ccTable tbody");
+        body.innerHTML = "";
+        const ordered = slotCells.slice().sort((a, b) => sizeIndex(a.size) - sizeIndex(b.size) || a.concurrency - b.concurrency);
+        for (const c of ordered) {
+            const tr = el("tr");
+            const speed = concValue(c, "speedup", slotCells);
+            const cols = [
+                sizeLabels.get(c.size), c.concurrency, c.slots, c.agg_tps.toFixed(0),
+                speed === null ? "-" : `${speed.toFixed(2)}x`, c.decode_tps.toFixed(0),
+                `${c.ttft_p50.toFixed(2)} s`, `${c.ttft_p95.toFixed(2)} s`, `${c.wall_s.toFixed(1)} s`, c.failures,
+            ];
+            for (const v of cols) tr.append(el("td", null, String(v)));
+            body.append(tr);
+        }
+    }
+
     // ---- conclusions tab -----------------------------------------------------
 
     function el(tag, cls, text) {
@@ -1709,7 +1930,9 @@
         // What actually varies in the current view decides how long a label has to be.
         state.view = {};
         for (const dim of ["engine", "temp", "machine"]) state.view[dim] = new Set(rows.map((r) => r[dim]));
-        if (state.tab === "conclusions") {
+        if (state.tab === "concurrency") {
+            renderConcurrencyTab();
+        } else if (state.tab === "conclusions") {
             renderConclusionsTab();
         } else if (state.tab === "config") {
             renderConfigTab(rows);

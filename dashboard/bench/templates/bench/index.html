@@ -23,6 +23,7 @@
             <button class="tab" data-tab="config" role="tab">Configurations</button>
             <button class="tab" data-tab="quality" role="tab">Quality vs speed</button>
             <button class="tab" data-tab="speed" role="tab">Speed by dimension</button>
+            <button class="tab" data-tab="concurrency" role="tab">Concurrency</button>
             <button class="tab" data-tab="table" role="tab">Detailed measures</button>
             <button class="tab tab-archive" data-tab="archive" role="tab">Archive: the new Mac decision</button>
         </nav>
@@ -132,6 +133,44 @@
 
             <h2 id="compareTitle">Compare at a size bucket</h2>
             <div class="chart-wrap small"><canvas id="compareChart"></canvas></div>
+        </section>
+
+        <section class="tab-content" id="tab-concurrency" hidden>
+            <div class="controls">
+                <div class="control">
+                    <label for="ccSeries">Model, engine</label>
+                    <select id="ccSeries"></select>
+                </div>
+                <div class="control">
+                    <label for="ccSlots">Slots</label>
+                    <select id="ccSlots"></select>
+                </div>
+                <div class="control">
+                    <label for="ccMeasure">Measure</label>
+                    <select id="ccMeasure"></select>
+                </div>
+            </div>
+            <p class="hint" id="ccHint"></p>
+
+            <h2 id="ccTitle1">Throughput by concurrency</h2>
+            <p class="hint" id="ccExplain"></p>
+            <div class="chart-wrap"><canvas id="ccChart"></canvas></div>
+
+            <h2 id="ccTitle2">By slot count</h2>
+            <div class="controls">
+                <div class="control">
+                    <label for="ccSize">Request</label>
+                    <select id="ccSize"></select>
+                </div>
+            </div>
+            <p class="hint">The same measure for one kind of request, one line per slot count the model was loaded
+                with (<code>lms load --parallel N</code>).</p>
+            <div class="chart-wrap"><canvas id="ccSlotsChart"></canvas></div>
+
+            <h2>The numbers</h2>
+            <div class="table-wrap">
+                <table id="ccTable"><thead><tr></tr></thead><tbody></tbody></table>
+            </div>
         </section>
 
         <section class="tab-content" id="tab-table" hidden>

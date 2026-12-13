@@ -117,8 +117,8 @@
       {
         "title": "Four slots is a sound default, and more only helps short requests",
         "body": "Four simultaneous short requests on the workhorse deliver 2.6x one request's throughput (about 1,370 tok/s), with each stream slowed by a third; a fifth to eighth just queue. Eight slots lift that to 3.5x, but long prompts barely scale at any slot count (1.4-1.5x at 16k) because prefill saturates the GPU. Nothing failed at any level.",
-        "tab": "table",
-        "tab_label": "Detailed measures"
+        "tab": "concurrency",
+        "tab_label": "Concurrency"
       },
       {
         "title": "The hard model needs the machine to itself",

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase, override_settings
 
-from .loader import LEGACY_MACHINE, build_meta, derive_dimensions, legacy_engine, load_quality, load_rows
+from .loader import load_concurrency, LEGACY_MACHINE, build_meta, derive_dimensions, legacy_engine, load_quality, load_rows
 
 
 class DeriveDimensionsTests(SimpleTestCase):
@@ -205,6 +205,24 @@ class LoaderTests(SimpleTestCase):
         ]))
         rows = [r for r in load_rows(self.results_dir, force=True) if r["date"] == "2026-12-12"]
         self.assertEqual(sorted(r["gen_tps"] for r in rows), [38.0, 40.0])
+
+    def test_concurrency_sweeps_are_their_own_rows(self):
+        from .loader import load_concurrency
+        date_dir = self.results_dir / "2026-12-13"
+        date_dir.mkdir()
+        sweep = [
+            {"model": "unsloth/qwen4-35b-a3b@ud-q4_k_m", "engine": "splash", "size": "4000tok", "sized": True,
+             "gen_tps": 300.0, "decode_tps": 300.0, "concurrency": c, "slots": 4, "agg_tps": 270.0 * c ** 0.7,
+             "ttft_p50": 0.4, "ttft_p95": 0.4 * c, "wall_s": 2.0, "failures": 0}
+            for c in (1, 2, 4)
+        ]
+        (date_dir / "concurrency-x.json").write_text(json.dumps(sweep))
+        rows = load_concurrency(self.results_dir)
+        self.assertEqual([r["concurrency"] for r in rows], [1, 2, 4])
+        self.assertEqual(rows[0]["engine"], "splash")
+        self.assertEqual(rows[0]["variant"], "qwen4-35b-a3b@ud-q4_k_m")
+        # none of them, the one-stream row included, is a single-stream speed row
+        self.assertEqual([r for r in load_rows(self.results_dir, force=True) if r["date"] == "2026-12-13"], [])
 
     def test_legacy_engine(self):
         self.assertEqual(legacy_engine({"model": "qwen/qwen3.6-27b@4bit"}), "lmstudio")
@@ -560,10 +578,17 @@ class ViewTests(SimpleTestCase):
         for cmp in c["compare"]:
             for key in ("label", "variant", "engine"):
                 self.assertTrue(cmp.get(key), key)
-        tabs = {"config", "quality", "speed", "table", "archive"}
+        tabs = {"config", "quality", "speed", "concurrency", "table", "archive"}
         for f in c["findings"]:
             self.assertIn(f["tab"], tabs, f["title"])
             self.assertTrue(f["tab_label"] and f["body"], f["title"])
+
+    def test_api_concurrency_serves_the_sweep_rows(self):
+        data = self.client.get("/api/concurrency/").json()
+        self.assertIn("rows", data)
+        for row in data["rows"]:
+            for key in ("variant", "engine", "size", "concurrency", "agg_tps", "decode_tps", "ttft_p95", "failures"):
+                self.assertIn(key, row)
 
     def test_options_missing_file_is_empty(self):
         from .loader import load_options
