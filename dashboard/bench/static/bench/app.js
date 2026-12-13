@@ -8,7 +8,7 @@
         "machine", "engine", "temp", "version", "arch", "quant", "precision", "runtime", "date",
     ];
     const SIZE_ORDER = ["short", "1000tok", "4000tok", "16000tok"];
-    const TABS = ["config", "quality", "speed", "table", "archive"];
+    const TABS = ["conclusions", "config", "quality", "speed", "table", "archive"];
     // The three New Mac tabs became sections of one archive tab once the
     // machine was chosen; old links still land there.
     const LEGACY_TABS = { candidates: "archive", vstoday: "archive", vsclaude: "archive" };
@@ -19,6 +19,8 @@
         "#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed",
         "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
         "#0d9488", "#c026d3", "#ca8a04", "#059669", "#e11d48",
+        "#1e3a8a", "#7f1d1d", "#14532d", "#78350f", "#581c87",
+        "#164e63", "#831843", "#365314", "#7c2d12", "#312e81",
     ];
 
     // Measures offered on the quality tab's Y axis. Quality is scored once per
@@ -58,7 +60,9 @@
     // Everything a viewer can select, with its default. All of it round-trips
     // through the URL, so any view can be bookmarked or linked.
     const VIEW_DEFAULTS = {
-        tab: "config",
+        tab: "conclusions",
+        // conclusions tab: "cards" or "report"
+        cLayout: "cards",
         // quality tab
         qSize: "4000tok",
         qSpeed: "gen_tps",
@@ -74,7 +78,8 @@
         cSpeed: "gen_tps",
         // table tab
         sortKey: "date",
-        sortAsc: true,
+        // Newest first: the current machine's rows, not August's, are what a visitor wants.
+        sortAsc: false,
     };
 
     const state = {
@@ -104,9 +109,11 @@
         return typeof v === "number" && Number.isFinite(v);
     }
 
+    // "short" first, then by token count: 1000tok, 4000tok, 16000tok, 32000tok ...
     function sizeIndex(size) {
-        const idx = SIZE_ORDER.indexOf(size);
-        return idx === -1 ? SIZE_ORDER.length : idx;
+        if (size === "short") return 0;
+        const n = parseInt(size, 10);
+        return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
     }
 
     function mean(values) {
@@ -124,7 +131,7 @@
 
     // ---- URL state -----------------------------------------------------
 
-    const URL_KEYS = ["tab", "qSize", "qSpeed", "qQuality", "measure", "seriesBy", "compareSize", "tSpeed", "tSize", "cSpeed"];
+    const URL_KEYS = ["tab", "cLayout", "qSize", "qSpeed", "qQuality", "measure", "seriesBy", "compareSize", "tSpeed", "tSize", "cSpeed"];
 
     // Rebuilds the whole view from the URL, falling back to defaults for
     // anything it does not mention -- so Back to a URL without a parameter
@@ -137,7 +144,7 @@
         }
         state.logY = params.get("logY") === "1";
         if (params.get("sort")) state.sortKey = params.get("sort");
-        state.sortAsc = params.get("desc") !== "1";
+        state.sortAsc = params.get("asc") === "1";
         if (LEGACY_TABS[state.tab]) state.tab = LEGACY_TABS[state.tab];
         if (!TABS.includes(state.tab)) state.tab = VIEW_DEFAULTS.tab;
         if (!TABLE_COLUMNS.includes(state.sortKey)) state.sortKey = VIEW_DEFAULTS.sortKey;
@@ -145,7 +152,7 @@
         for (const dim of FILTER_DIMS) {
             const v = params.get(dim);
             state.filters[dim] = v === null
-                ? new Set(state.meta[dim] || [])
+                ? defaultFilter(dim)
                 : new Set(v ? v.split(",") : []);
         }
         const sizes = state.meta.size || [];
@@ -153,6 +160,29 @@
         if (!sizes.includes(state.qSize)) state.qSize = fallbackSize;
         if (!sizes.includes(state.compareSize)) state.compareSize = fallbackSize;
         if (!sizes.includes(state.tSize)) state.tSize = fallbackSize;
+    }
+
+    // The default view shows only the most recent machine: older machines' rows stay in
+    // the data (tick them to compare) but the current setup is what a visitor came for.
+    function latestMachine() {
+        let best = null;
+        for (const r of state.rows) {
+            if (!best || r.date > best.date) best = r;
+        }
+        return best ? best.machine : null;
+    }
+
+    function defaultFilter(dim) {
+        const all = state.meta[dim] || [];
+        if (dim === "machine") {
+            const latest = latestMachine();
+            if (latest && all.includes(latest)) return new Set([latest]);
+        }
+        return new Set(all);
+    }
+
+    function sameSet(a, b) {
+        return a.size === b.size && [...a].every((v) => b.has(v));
     }
 
     // Only non-default selections are written, which keeps shared links short.
@@ -164,11 +194,10 @@
         }
         if (state.logY) params.set("logY", "1");
         if (state.sortKey !== VIEW_DEFAULTS.sortKey) params.set("sort", state.sortKey);
-        if (!state.sortAsc) params.set("desc", "1");
+        if (state.sortAsc) params.set("asc", "1");
         for (const dim of FILTER_DIMS) {
-            const all = state.meta[dim] || [];
             const active = state.filters[dim];
-            if (active && active.size !== all.length) {
+            if (active && !sameSet(active, defaultFilter(dim))) {
                 params.set(dim, Array.from(active).join(","));
             }
         }
@@ -368,10 +397,11 @@
 
     // The machine and engine join the label once results span more than one.
     function shortLabel(row) {
-        let name = row.family === "apple" ? "Apple on-device" : String(row.variant).replace(/^qwen/, "");
-        if ((state.meta.engine || []).length > 1) name += ` / ${row.engine}`;
-        if ((state.meta.temp || []).length > 1) name += ` T=${row.temp}`;
-        if ((state.meta.machine || []).length > 1) name += ` on ${row.machine}`;
+        let name = row.family === "apple" ? "Apple on-device" : String(row.variant).replace(/^qwen(?=\d\.\d)/, "");
+        const varies = (dim) => (state.view && state.view[dim] ? state.view[dim].size : (state.meta[dim] || []).length) > 1;
+        if (varies("engine")) name += ` / ${row.engine}`;
+        if (varies("temp")) name += ` T=${row.temp}`;
+        if (varies("machine")) name += ` on ${row.machine}`;
         return name;
     }
 
@@ -1510,10 +1540,178 @@
     // and a container inside a hidden tab has no size.
     // `push` is false when the view is being drawn *from* the URL (first load,
     // Back/Forward); then the URL is only normalised, never added to history.
+    // ---- conclusions tab -----------------------------------------------------
+
+    function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+
+    // The numbers on this tab come from the rows, not from the prose: the newest row for a
+    // variant on one engine and machine, at one prompt size. The filter pane does not apply.
+    function conclusionRow(machine, variant, engine, size) {
+        let best = null;
+        for (const r of state.rows) {
+            if (r.machine !== machine || r.variant !== variant || r.engine !== engine) continue;
+            if (size && r.size !== size) continue;
+            if (!best || r.date > best.date) best = r;
+        }
+        return best;
+    }
+
+    function conclusionMetrics(machine, variant, engine) {
+        const at = (size) => conclusionRow(machine, variant, engine, size);
+        const any = at("4000tok") || conclusionRow(machine, variant, engine);
+        const n = (v, d = 0) => (isNum(v) ? v.toFixed(d) : null);
+        const secs = (v) => (isNum(v) ? (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + " s" : null);
+        const long = at("128000tok");
+        return {
+            decode4k: at("4000tok") && n(at("4000tok").gen_tps) ? `${n(at("4000tok").gen_tps)} tok/s` : null,
+            decode16k: at("16000tok") && n(at("16000tok").gen_tps) ? `${n(at("16000tok").gen_tps)} tok/s` : null,
+            first4k: at("4000tok") ? secs(at("4000tok").ttft) : null,
+            first100k: long ? secs(long.ttft) : null,
+            quality: any && n(any.quality_pct, 1) ? `${n(any.quality_pct, 1)}%` : null,
+            code: any && n(any.quality_code_16k, 1) ? `${n(any.quality_code_16k, 1)}%` : null,
+        };
+    }
+
+    const CONCLUSION_CHIPS = [
+        ["decode4k", "decode, 4k prompt"],
+        ["first100k", "first token, 100k prompt"],
+        ["quality", "GSM8K + MMLU"],
+        ["code", "LiveCodeBench, 16k"],
+    ];
+
+    function evidenceLink(f) {
+        const p = el("p", "evidence");
+        p.append("See ");
+        const a = el("a", null, f.tab_label);
+        a.onclick = () => { state.tab = f.tab; renderAll(); };
+        p.append(a, ".");
+        return p;
+    }
+
+    function renderConclusionsTab() {
+        const data = state.options.conclusions;
+        const toggle = document.getElementById("conclusionsLayout");
+        const body = document.getElementById("conclusionsBody");
+        toggle.innerHTML = "";
+        body.innerHTML = "";
+        if (!data) { body.append(el("p", "hint", "No conclusions in options.json yet.")); return; }
+        for (const [key, label] of [["cards", "Cards"], ["report", "Report"]]) {
+            const b = el("button", state.cLayout === key ? "active" : "", label);
+            b.type = "button";
+            b.onclick = () => { state.cLayout = key; renderAll(); };
+            toggle.append(b);
+        }
+        const root = el("div", "concl");
+        body.append(root);
+        root.append(el("div", "headline", data.headline));
+        root.append(el("div", "asof",
+            `Measured on ${data.machine}; updated ${data.updated}. The numbers are read from the results, and the filter pane does not apply here.`));
+        (state.cLayout === "report" ? renderReportLayout : renderCardsLayout)(root, data);
+    }
+
+    function listSection(root, title, items) {
+        const box = el("div");
+        box.append(el("h2", null, title));
+        const ul = el("ul");
+        for (const t of items) ul.append(el("li", null, t));
+        box.append(ul);
+        return box;
+    }
+
+    function renderCardsLayout(root, data) {
+        root.append(el("h2", null, "What to run"));
+        const cards = el("div", "pick-cards");
+        for (const pick of data.picks) {
+            const card = el("div", "pick-card");
+            card.append(el("div", "role", pick.role));
+            card.append(el("div", "name", pick.name));
+            card.append(el("div", "engine", pick.engine_name));
+            const m = conclusionMetrics(data.machine, pick.variant, pick.engine);
+            const chips = el("div", "chips");
+            for (const [key, label] of CONCLUSION_CHIPS) {
+                if (!m[key]) continue;
+                const chip = el("div", "chip");
+                chip.append(el("b", null, m[key]), el("span", null, label));
+                chips.append(chip);
+            }
+            card.append(chips);
+            card.append(el("p", null, `Used by: ${pick.used_by}.`));
+            card.append(el("p", null, pick.why));
+            cards.append(card);
+        }
+        root.append(cards);
+
+        root.append(el("h2", null, "What we learned"));
+        const grid = el("div", "finding-cards");
+        for (const f of data.findings) {
+            const card = el("div", "finding-card");
+            card.append(el("h3", null, f.title), el("p", null, f.body), evidenceLink(f));
+            grid.append(card);
+        }
+        root.append(grid);
+
+        const two = el("div", "two-col");
+        two.append(listSection(root, "Read these with care", data.caveats), listSection(root, "Still open", data.open));
+        root.append(two);
+    }
+
+    function renderReportLayout(root, data) {
+        const report = el("div", "report");
+        root.append(report);
+        report.append(el("h2", null, "The picks"));
+        for (const pick of data.picks) {
+            const p = el("p");
+            p.append(el("b", null, `${pick.role}: ${pick.name} on ${pick.engine_name}. `));
+            p.append(`${pick.why} Used by ${pick.used_by}.`);
+            report.append(p);
+        }
+
+        report.append(el("h2", null, "The numbers"));
+        const table = el("table", "cmp");
+        const head = el("tr");
+        for (const h of ["", "Decode, 4k", "Decode, 16k", "First token, 4k", "First token, 100k", "GSM8K + MMLU", "LiveCodeBench 16k"]) head.append(el("th", null, h));
+        const thead = el("thead"); thead.append(head); table.append(thead);
+        const tbody = el("tbody");
+        for (const c of data.compare) {
+            const m = conclusionMetrics(data.machine, c.variant, c.engine);
+            const tr = el("tr");
+            tr.append(el("td", null, c.label));
+            for (const k of ["decode4k", "decode16k", "first4k", "first100k", "quality", "code"]) tr.append(el("td", null, m[k] || "–"));
+            tbody.append(tr);
+        }
+        table.append(tbody);
+        report.append(table);
+
+        report.append(el("h2", null, "What we learned"));
+        const ol = el("ol", "findings");
+        for (const f of data.findings) {
+            const li = el("li");
+            li.append(el("b", null, `${f.title}. `), f.body, " ");
+            const a = el("a", null, `(${f.tab_label})`);
+            a.style.cursor = "pointer"; a.style.color = "#1d4ed8";
+            a.onclick = () => { state.tab = f.tab; renderAll(); };
+            li.append(a);
+            ol.append(li);
+        }
+        report.append(ol);
+        report.append(listSection(root, "Read these with care", data.caveats));
+        report.append(listSection(root, "Still open", data.open));
+    }
+
     function renderAll(push = true) {
         showActiveTab();
         const rows = filteredRows();
-        if (state.tab === "config") {
+        // What actually varies in the current view decides how long a label has to be.
+        state.view = {};
+        for (const dim of ["engine", "temp", "machine"]) state.view[dim] = new Set(rows.map((r) => r[dim]));
+        if (state.tab === "conclusions") {
+            renderConclusionsTab();
+        } else if (state.tab === "config") {
             renderConfigTab(rows);
         } else if (state.tab === "quality") {
             renderQualityChart(rows);

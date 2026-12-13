@@ -39,6 +39,9 @@ _PRECISION = {
     "q5_k_m": "5-bit",
     "q6_k": "6-bit",
     "q8_0": "8-bit",
+    # Unsloth dynamic quants: mixed widths, named for the bulk of the weights.
+    "ud-q4_k_m": "4-bit",
+    "ud-q5_k_xl": "5-bit",
     # gpt-oss ships its MoE expert weights in MXFP4 (4-bit floats with a shared
     # scale per block); attention and embeddings stay at bf16. The experts are
     # nearly all the weight, so 4-bit is the honest nominal width.
@@ -174,7 +177,7 @@ def derive_dimensions(model: str) -> dict[str, str]:
 
     if quant == "unknown":
         runtime = "unknown"
-    elif re.match(r"i?q\d", quant):
+    elif re.match(r"(ud-)?i?q\d", quant):
         runtime = "gguf"
     else:
         runtime = "mlx"
@@ -195,7 +198,8 @@ def derive_dimensions(model: str) -> dict[str, str]:
         "runtime": runtime,
         "variant": variant,
     }
-    facts = MODEL_FACTS.get(f"{family}/{base}", {})
+    # Ids with no publisher ("qwen3.8-flash-next@q8_0", as the bench rows carry them) fall back to the bare base.
+    facts = MODEL_FACTS.get(f"{family}/{base}") or MODEL_FACTS.get(base, {})
     dims.update({k: facts[k] for k in _FACT_FIELDS if k in facts})
     return dims
 

@@ -19,12 +19,18 @@
     <aside id="filters"></aside>
     <main>
         <nav class="tab-bar" role="tablist">
+            <button class="tab" data-tab="conclusions" role="tab">Conclusions</button>
             <button class="tab" data-tab="config" role="tab">Configurations</button>
             <button class="tab" data-tab="quality" role="tab">Quality vs speed</button>
             <button class="tab" data-tab="speed" role="tab">Speed by dimension</button>
             <button class="tab" data-tab="table" role="tab">Detailed measures</button>
             <button class="tab tab-archive" data-tab="archive" role="tab">Archive: the new Mac decision</button>
         </nav>
+
+        <section class="tab-content" id="tab-conclusions" hidden>
+            <div class="layout-toggle" id="conclusionsLayout" role="group" aria-label="Layout"></div>
+            <div id="conclusionsBody"></div>
+        </section>
 
         <section class="tab-content" id="tab-config" hidden>
             <div id="cfgCurrent"></div>
@@ -41,19 +47,23 @@
                 <table id="cfgMatrix"><thead><tr></tr></thead><tbody></tbody></table>
             </div>
 
-            <h2>Engines</h2>
-            <p class="hint">What each server is like to run, not how fast it is: the speed tabs answer that. Concurrency
-                and observability are the two columns the current problems turn on.</p>
-            <div class="table-wrap tall-table">
-                <table id="cfgEngines" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
-            </div>
+            <details class="fold">
+                <summary><h2>Engines</h2></summary>
+                <p class="hint">What each server is like to run, not how fast it is: the speed tabs answer that.
+                    Concurrency and observability are the two columns the current problems turn on.</p>
+                <div class="table-wrap tall-table">
+                    <table id="cfgEngines" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
+                </div>
+            </details>
 
-            <h2>Harnesses</h2>
-            <p class="hint">What sits between a person or a program and the engine. No benchmark attaches to these;
-                the notes are from use.</p>
-            <div class="table-wrap tall-table">
-                <table id="cfgHarnesses" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
-            </div>
+            <details class="fold">
+                <summary><h2>Harnesses</h2></summary>
+                <p class="hint">What sits between a person or a program and the engine. No benchmark attaches to
+                    these; the notes are from use.</p>
+                <div class="table-wrap tall-table">
+                    <table id="cfgHarnesses" class="catalog"><thead><tr></tr></thead><tbody></tbody></table>
+                </div>
+            </details>
 
             <h2>Experiments</h2>
             <p class="hint">In priority order. Each says what question it answers, which problem or use case that

@@ -1,10 +1,64 @@
 {
-  "_about": "Model attributes the id cannot carry, from each model's card. Keyed by base id (no @variant). Read by dashboard/bench/loader.py and plot-quality-speed; anything not listed is parsed from its id (e.g. qwen3.6-35b-a3b -> MoE, 35b total, 3b active).",
-  "openai/gpt-oss-20b": {
-    "arch": "moe",
-    "params": "21b",
-    "active": "3.6b",
-    "version": "n/a",
-    "source": "https://huggingface.co/openai/gpt-oss-20b"
-  }
+ "_about": "Model attributes the id cannot carry, from each model's card. Keyed by base id (no @variant). Read by dashboard/bench/loader.py and plot-quality-speed; anything not listed is parsed from its id (e.g. qwen3.6-35b-a3b -> MoE, 35b total, 3b active).",
+ "openai/gpt-oss-20b": {
+  "arch": "moe",
+  "params": "21b",
+  "active": "3.6b",
+  "version": "n/a",
+  "source": "https://huggingface.co/openai/gpt-oss-20b"
+ },
+ "qwen/qwen3.8-flash-next": {
+  "arch": "moe",
+  "params": "125b",
+  "active": "6b",
+  "version": "3.8",
+  "source": "options.json: Qwen3.8 Flash-Next (125B-A6B MoE)"
+ },
+ "deepseek/deepseek-v4-flash": {
+  "arch": "moe",
+  "params": "284b",
+  "version": "4",
+  "source": "options.json: DeepSeek V4 Flash (284B MoE)"
+ },
+ "qwen3.8-flash-next": {
+  "arch": "moe",
+  "params": "125b",
+  "active": "6b",
+  "version": "3.8",
+  "source": "options.json: Qwen3.8 Flash-Next (125B-A6B MoE)"
+ },
+ "deepseek-v4-flash": {
+  "arch": "moe",
+  "params": "284b",
+  "version": "4",
+  "source": "options.json: DeepSeek V4 Flash (284B MoE)"
+ },
+ "qwen/qwen4-35b-a3b": {
+  "arch": "moe",
+  "params": "35b",
+  "active": "3b",
+  "version": "4",
+  "source": "lms ls: qwen4exp, 256 experts, 8 active"
+ },
+ "qwen4-35b-a3b": {
+  "arch": "moe",
+  "params": "35b",
+  "active": "3b",
+  "version": "4",
+  "source": "lms ls: qwen4exp, 256 experts, 8 active"
+ },
+ "gpt-oss-120b": {
+  "arch": "moe",
+  "params": "117b",
+  "active": "5.1b",
+  "version": "n/a",
+  "source": "https://huggingface.co/openai/gpt-oss-120b"
+ },
+ "openai/gpt-oss-120b": {
+  "arch": "moe",
+  "params": "117b",
+  "active": "5.1b",
+  "version": "n/a",
+  "source": "https://huggingface.co/openai/gpt-oss-120b"
+ }
 }

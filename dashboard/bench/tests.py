@@ -532,6 +532,25 @@ class ViewTests(SimpleTestCase):
         self.assertIn(data["current"]["engine"], engines)
         self.assertTrue(any(data["current"]["model"] in m["ids"] for m in data["models"]))
 
+    # The Conclusions tab is hand-written prose plus references into the measured rows, so
+    # check its shape: every pick and comparison names a variant and engine, and every
+    # finding links to a tab that exists.
+    def test_conclusions_have_the_shape_the_tab_renders(self):
+        data = self.client.get("/api/options/").json()
+        c = data["conclusions"]
+        for key in ("headline", "machine", "updated", "picks", "compare", "findings", "caveats", "open"):
+            self.assertTrue(c.get(key), key)
+        for pick in c["picks"]:
+            for key in ("role", "name", "variant", "engine", "engine_name", "used_by", "why"):
+                self.assertTrue(pick.get(key), (pick.get("role"), key))
+        for cmp in c["compare"]:
+            for key in ("label", "variant", "engine"):
+                self.assertTrue(cmp.get(key), key)
+        tabs = {"config", "quality", "speed", "table", "archive"}
+        for f in c["findings"]:
+            self.assertIn(f["tab"], tabs, f["title"])
+            self.assertTrue(f["tab_label"] and f["body"], f["title"])
+
     def test_options_missing_file_is_empty(self):
         from .loader import load_options
         self.assertEqual(load_options(self.results_dir / "nope.json"), {})

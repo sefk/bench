@@ -31,9 +31,108 @@
       {
         "id": "utility-speed",
         "title": "Utility model speed",
-        "detail": "Qwen4-35B-A3B decodes at 93-96 tok/s on llama.cpp from the Unsloth UD-Q4_K_M (125-152 from the community Q4_K_M with MTP). Under Splash the same file does 330-476 tok/s (2026-12-10), and a 13k-token prompt reaches its first token in 1.6 s instead of 4.8 s, with the same quality (88.7% against 88.0%). In LM Studio the UD file reasons about 75% longer at reasoning_effort=low than the community file or standalone Splash do, which truncates 27-32 MMLU answers instead of 10-11 and costs three points on MMLU.",
+        "detail": "Qwen4-35B-A3B decodes at 93-96 tok/s on llama.cpp from the Unsloth UD-Q4_K_M (125-152 from the community Q4_K_M with MTP). Under Splash the same file does 330-476 tok/s (2026-12-10), and a 13k-token prompt reaches its first token in 1.6 s instead of 4.8 s, with the same quality (88.7% against 88.0%). In LM Studio the UD file reasons about 75% longer at reasoning_effort=low than the community file or standalone Splash do, which truncates 27-32 MMLU answers instead of 10-11 and costs 2-3 points on MMLU.",
         "experiments": ["utility-effort-low"]
       }
+    ]
+  },
+
+  "conclusions": {
+    "updated": "2026-12-13",
+    "machine": "M5 Ultra 256 GB",
+    "headline": "Two local models cover everything: Qwen4-35B-A3B on Splash for the always-on work, and Qwen3.8 Flash-Next at Q8 when the answer is worth the wait.",
+    "picks": [
+      {
+        "role": "Workhorse, always loaded",
+        "name": "Qwen4-35B-A3B (Unsloth UD-Q4_K_M)",
+        "variant": "qwen4-35b-a3b@ud-q4_k_m",
+        "engine": "splash",
+        "engine_name": "Splash 1.8.0 in LM Studio",
+        "used_by": "ssrename, paperless, westmarch, Hermes (Samwise), pi and wrgpt-buddy's Qwen",
+        "why": "It decodes 3.5-5x faster than llama.cpp on the same file and sends the first token of a 100k-token prompt in 14 seconds. At 36 GB it stays loaded beside the hard model. It is the weaker coder (53% on LiveCodeBench against 69%), so it is the default and not the last word."
+      },
+      {
+        "role": "Hard model, loaded on demand",
+        "name": "Qwen3.8 Flash-Next (Unsloth Q8_0)",
+        "variant": "qwen3.8-flash-next@q8_0",
+        "engine": "lmstudio",
+        "engine_name": "llama.cpp in LM Studio",
+        "used_by": "wrgpt-buddy's Qwen Flash, local-agent and pi for delegated coding",
+        "why": "The best coder we measured (68.6% on LiveCodeBench at 16k) and the same quality as the workhorse on GSM8K and MMLU. It costs 186 GB and a third of a minute to load, decodes at 55 tok/s and waits nearly two minutes for the first token of a 100k prompt, so it earns its place only where code or care matters."
+      }
+    ],
+    "compare": [
+      {
+        "label": "Workhorse on Splash",
+        "variant": "qwen4-35b-a3b@ud-q4_k_m",
+        "engine": "splash"
+      },
+      {
+        "label": "Same file on llama.cpp",
+        "variant": "qwen4-35b-a3b@ud-q4_k_m",
+        "engine": "lmstudio"
+      },
+      {
+        "label": "Community Q4_K_M on llama.cpp (MTP)",
+        "variant": "qwen4-35b-a3b",
+        "engine": "lmstudio"
+      },
+      {
+        "label": "Hard model, Flash-Next Q8",
+        "variant": "qwen3.8-flash-next@q8_0",
+        "engine": "lmstudio"
+      }
+    ],
+    "findings": [
+      {
+        "title": "The engine moved the needle more than the model",
+        "body": "Splash decodes the same Qwen4 file at 330-476 tok/s against llama.cpp's 93-96, with no accuracy cost (88.7% against 88.0%, intervals overlapping). That is more than the gap between the two models on the same engine (54 against 95 tok/s on llama.cpp, 1.7x), and moving the models to a faster disk changed no speed row by more than 1%.",
+        "tab": "speed",
+        "tab_label": "Speed by dimension"
+      },
+      {
+        "title": "Long prompts are where it shows",
+        "body": "Time to first token on a 100k-token prompt is about 14 seconds on Splash and 105 seconds on Flash-Next. For an agent that resends a large context every turn, that wait, not decode speed, is what feels slow.",
+        "tab": "speed",
+        "tab_label": "Speed by dimension"
+      },
+      {
+        "title": "GSM8K and MMLU do not separate these models; code does",
+        "body": "Every build we measured lands between 85% and 90% on GSM8K plus MMLU, inside each other's intervals. LiveCodeBench spreads them from 50% to 69%, so decisions that matter should lean on it.",
+        "tab": "quality",
+        "tab_label": "Quality vs speed"
+      },
+      {
+        "title": "Qwen4's code gap is mostly thinking length",
+        "body": "62 of its 175 code problems ran out of the 16k budget while still reasoning. The 113 it finished were 82% right, though those are the easier problems, so that is not like-for-like with Flash-Next's 68.6% over all 175. Turning thinking down or raising the budget may close part of the gap; we have not run that yet.",
+        "tab": "quality",
+        "tab_label": "Quality vs speed"
+      },
+      {
+        "title": "Disk speed only changes load time",
+        "body": "Moving the models from a USB SSD to Thunderbolt left gpt-oss-120b and an MLX 27B within 1% on every speed row. The 186 GB Flash-Next loads in about 20 seconds instead of 90.",
+        "tab": "table",
+        "tab_label": "Detailed measures"
+      },
+      {
+        "title": "The hard model needs the machine to itself",
+        "body": "Flash-Next at 186 GB fits beside the 36 GB workhorse and little else under LM Studio's loading guardrail. Anything that starts it has to unload the rest first, and anything that tidies up with `lms unload --all` takes the workhorse with it.",
+        "tab": "config",
+        "tab_label": "Configurations"
+      }
+    ],
+    "caveats": [
+      "One machine. Every current row is the M5 Ultra with 256 GB; the older machines' rows are kept for reference and filtered out by default.",
+      "Quality scores come from 750 items (about +/-2.5 points) and code from 175 (about +/-7), at temperature 0. Treat gaps smaller than that as ties.",
+      "The Unsloth file reasons about 75% longer than the community file inside LM Studio, which costs it 2-3 points on MMLU (84-85% against 87%) and 1-2 on the composite (88-89% against 90%). The community file may not be loadable under Splash.",
+      "Splash is only measured on Qwen4-35B-A3B. Its README lists Flash-Next only as a Q2_0 build, so the hard model stays on llama.cpp.",
+      "No power or energy numbers."
+    ],
+    "open": [
+      "How much of Qwen4's code gap a lower reasoning effort or a larger token budget recovers.",
+      "Why LM Studio makes the Unsloth file think longer than the community file at the same effort setting.",
+      "What several jobs sharing the workhorse at once cost each other (concurrency, under Splash and llama.cpp).",
+      "Whether the reference models (gpt-oss, Qwen3.6 and 3.8 27B, Apple's on-device model) deserve a full re-measure on this machine."
     ]
   },
 
@@ -93,7 +192,7 @@
       ],
       "pick": {"model": "qwen3.8-flash-next@q8_0", "engine": "lmstudio", "harness": "pi"},
       "why": "Flash-Next Q8 is the hard model, reached through pi and local-agent: 68.6% on LiveCodeBench at 16k over all 175 problems (120 right, 12 truncated, 127 s a problem). The Unsloth Qwen4 on Splash scores 53.1% (62 truncated) in a fifth of the time per problem, and the community Qwen4 file 50.3%. Hosted frontier models remain far ahead, so this is for delegated sub-tasks.",
-      "open": ["finish the 175-problem run, loaded at 32k context to test whether the 262k default is what makes it slow"]
+      "open": ["whether a lower reasoning effort or a larger token budget lifts Qwen4 toward Flash-Next (utility-effort-low)"]
     }
   ],
 
