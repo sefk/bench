@@ -118,6 +118,25 @@ response and nothing else to mark the substitution. `lmstudio-bench` and
 fail loudly, because the alternative is filing one model's numbers under
 another model's name.
 
+#### Concurrency
+
+`lmstudio-bench --concurrency 1,2,4,8` measures what simultaneous requests cost.
+Each round fires N streams at the same moment, every one with its own prompt (so
+none can reuse another's KV cache), and the row records the aggregate tok/s (all
+generated tokens over the round's wall time, prefill included), each stream's
+median decode speed, first-token p50 and p95, and the failure count. The slot
+count is read from `lms ps` (`--slots N` for an engine that does not report it).
+Slots are fixed when a model is loaded, so sweeping them means reloading:
+
+```sh
+lms load unsloth/qwen4-35b-a3b --identifier unsloth/qwen4-35b-a3b --parallel 8 -y
+./lmstudio-bench unsloth/qwen4-35b-a3b --no-unload --concurrency 1,2,4,8 \
+    -s 0,4000,16000 -n 3 -m 512 --json > results/DATE/concurrency-...-slots8.json
+```
+
+Concurrency rows stay out of the dashboard's single-stream charts; mind the prompt
+size, since N long prompts at once is N times the prefill.
+
 #### Engines
 
 `runtime` says what the weights are (MLX or GGUF); `engine` says which server

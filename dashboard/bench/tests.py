@@ -192,6 +192,20 @@ class LoaderTests(SimpleTestCase):
         temps = sorted({row["temp"] for row in load_rows(self.results_dir, force=True)})
         self.assertEqual(temps, ["0", "0.6"])
 
+    def test_concurrency_rows_stay_out_of_the_single_stream_rows(self):
+        date_dir = self.results_dir / "2026-12-12"
+        date_dir.mkdir()
+        (date_dir / "conc.json").write_text(json.dumps([
+            {"model": "qwen/qwen3.6-27b@4bit", "size": "1000tok", "sized": True,
+             "gen_tps": 40.0, "concurrency": 1},
+            {"model": "qwen/qwen3.6-27b@4bit", "size": "1000tok", "sized": True,
+             "gen_tps": 9.0, "concurrency": 8, "agg_tps": 70.0},
+            {"model": "qwen/qwen3.6-27b@4bit", "size": "4000tok", "sized": True,
+             "gen_tps": 38.0},
+        ]))
+        rows = [r for r in load_rows(self.results_dir, force=True) if r["date"] == "2026-12-12"]
+        self.assertEqual(sorted(r["gen_tps"] for r in rows), [38.0, 40.0])
+
     def test_legacy_engine(self):
         self.assertEqual(legacy_engine({"model": "qwen/qwen3.6-27b@4bit"}), "lmstudio")
         self.assertEqual(legacy_engine({"model": "fm:system"}), "fm")

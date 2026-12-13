@@ -19,7 +19,7 @@
       {
         "id": "concurrency",
         "title": "No concurrency",
-        "detail": "LM Studio loads models with 4 parallel slots by default, but nothing has measured what concurrent requests cost on either model. Several always-on jobs share the utility model, and wrgpt-buddy's Q8 load unloads everything but it, so jobs overlap in ways nobody has timed. Splash batches requests; Inco claims 357 tok/s aggregate at four concurrent on the 35B.",
+        "detail": "The workhorse loads with 4 slots by default. Measured on Splash (2026-12-13): 4 simultaneous short requests deliver 2.6x one request's throughput with each slowed by about a third, 8 streams on 4 slots just queue (first token p95 1.6 s short, 16 s at 16k), and long prompts barely scale at all because prefill saturates the GPU. llama.cpp and Flash-Next are unmeasured; wrgpt-buddy's Q8 load still unloads everything but the workhorse.",
         "experiments": ["concurrency-bench", "second-resident-model"]
       },
       {
@@ -115,6 +115,12 @@
         "tab_label": "Detailed measures"
       },
       {
+        "title": "Four slots is a sound default, and more only helps short requests",
+        "body": "Four simultaneous short requests on the workhorse deliver 2.6x one request's throughput (about 1,370 tok/s), with each stream slowed by a third; a fifth to eighth just queue. Eight slots lift that to 3.5x, but long prompts barely scale at any slot count (1.4-1.5x at 16k) because prefill saturates the GPU. Nothing failed at any level.",
+        "tab": "table",
+        "tab_label": "Detailed measures"
+      },
+      {
         "title": "The hard model needs the machine to itself",
         "body": "Flash-Next at 186 GB fits beside the 36 GB workhorse and little else under LM Studio's loading guardrail. Anything that starts it has to unload the rest first, and anything that tidies up with `lms unload --all` takes the workhorse with it.",
         "tab": "config",
@@ -131,8 +137,8 @@
     "open": [
       "How much of Qwen4's code gap a lower reasoning effort or a larger token budget recovers.",
       "Why LM Studio makes the Unsloth file think longer than the community file at the same effort setting.",
-      "What several jobs sharing the workhorse at once cost each other (concurrency, under Splash and llama.cpp).",
-      "Whether the reference models (gpt-oss, Qwen3.6 and 3.8 27B, Apple's on-device model) deserve a full re-measure on this machine."
+      "Whether the reference models (gpt-oss, Qwen3.6 and 3.8 27B, Apple's on-device model) deserve a full re-measure on this machine.",
+      "How the same crowd behaves on llama.cpp and on Flash-Next (concurrency-llamacpp)."
     ]
   },
 
@@ -532,14 +538,25 @@
     },
     {
       "id": "concurrency-bench",
-      "title": "Concurrency: what N simultaneous requests cost, per engine",
+      "title": "Concurrency: what N simultaneous requests cost (done for Qwen4 on Splash, 2026-12-13)",
       "priority": 1,
-      "status": "proposed",
+      "status": "done",
       "addresses": ["concurrency", "general", "pipelines", "helper"],
       "question": "With 1, 2, 4 and 8 requests in flight, what are the aggregate tok/s, the per-stream decode, TTFT p50/p95 and the failure count, on ds4 (default one slot, then --batched-session 2 and 4), MTPLX (its batching presets) and LM Studio, for Flash-Next and for 35b-a3b? And what does each extra slot cost in memory?",
       "cost": "Harness: a --concurrency flag on lmstudio-bench recording a concurrency field per row, and a dashboard tab. Runs: an evening; no download.",
       "how": "lmstudio-bench --concurrency 1,2,4,8 ds4:... ; restart ds4 with --batched-session N between runs; MTPLX with --batching-preset throughput and agent.",
-      "expected": "ds4 default: per-stream speed holds and everyone else queues. ds4 batched and MTPLX: aggregate rises, per-stream falls; the question is by how much and at what memory. The answer picks the daemon's slot count and settles whether a second model is needed for the pipelines."
+      "expected": "Done for the workhorse (Qwen4 UD on Splash in LM Studio): 1, 2, 4 and 8 streams at 1, 4 and 8 slots, with no failures anywhere. Slots are the mechanism. At 1 slot aggregate throughput stays 1.00x and extra streams just queue (the 8th stream's first token takes 6.8 s). At the default 4, short prompts scale 2.6x at 4 streams (1,367 tok/s) and then flatten, so 8 streams on 4 slots only add waiting. At 8 slots short prompts reach 3.5x (1,943 tok/s), each stream slowing from 568 to 263 tok/s. Long prompts barely scale at any slot count (16k: 1.4-1.5x) because prefill is the cap and one request already saturates it. Not yet measured: llama.cpp and Flash-Next (concurrency-llamacpp)."
+    },
+    {
+      "id": "concurrency-llamacpp",
+      "title": "The same concurrency sweep on llama.cpp and on Flash-Next",
+      "priority": 3,
+      "status": "queued",
+      "addresses": ["concurrency", "general"],
+      "question": "Does llama.cpp batch as well as Splash on the same Qwen4 file, and what do 2-4 simultaneous requests cost the 186 GB Flash-Next?",
+      "cost": "An hour: reload each model at 1, 4 and 8 slots and run `lmstudio-bench --concurrency 1,2,4,8`. Flash-Next needs the machine to itself.",
+      "how": "As results/2026-12-13/concurrency-*: lms load --parallel N, then lmstudio-bench --no-unload --concurrency 1,2,4,8 -s 0,4000,16000.",
+      "expected": "llama.cpp scaling no better than Splash's 2.6x at 4 slots on short prompts, and Flash-Next, at 55 tok/s, gaining less from batching than the 35B-A3B."
     },
     {
       "id": "health-probe",

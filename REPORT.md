@@ -844,3 +844,41 @@ context made it no faster than the 262k default (mean 127 s a problem over the
 whole set; the slow stretch was long problems, not the setting), so that
 hypothesis is dead. The workhorse moved to `unsloth/qwen4-35b-a3b` on Splash on
 this date, and `lms-pin-embed` now keeps it loaded.
+
+### 2026-12-13 — Concurrency on the workhorse
+
+`lmstudio-bench --concurrency 1,2,4,8` fires N streams at once (each with its own
+prompt) and records the aggregate tok/s over the round's wall time, each stream's
+decode speed, first-token p50 and p95, and failures. Qwen4 UD on Splash in LM
+Studio, with the model reloaded at 1, 4 (the default) and 8 slots, three rounds of
+512 tokens per cell. Raw data in `results/2026-12-13/concurrency-*`. Nothing
+failed at any level; run-to-run noise at n=3 is about 10%.
+
+Aggregate tok/s, as a multiple of one stream, with each stream's decode speed:
+
+| Prompt | Slots | 1 stream | 2 | 4 | 8 | per-stream at 4 |
+|---|---|---|---|---|---|---|
+| short | 1 | 546 | 1.00x | 1.01x | 0.97x | 559 |
+| short | 4 | 531 | 1.71x | 2.58x | 2.55x | 368 |
+| short | 8 | 552 | 1.58x | 2.49x | 3.52x | 374 |
+| 4k | 4 | 269 | 1.39x | 1.86x | 1.95x | 193 |
+| 4k | 8 | 248 | 1.59x | 2.17x | 2.46x | 190 |
+| 16k | 4 | 160 | 1.36x | 1.45x | 1.46x | 123 |
+| 16k | 8 | 182 | 1.09x | 1.33x | 1.42x | 111 |
+
+Learned:
+
+- **Slots are the mechanism.** At 1 slot the aggregate does not move (1.00x); extra
+  streams only queue, and the eighth waits 6.8 s for its first token. At 4 slots
+  the aggregate stops growing at 4 streams, so 8 streams on 4 slots add waiting,
+  not throughput (16k first-token p95 16 s against 6 s). At 8 slots short prompts
+  keep scaling, to 3.5x at 8 streams (1,943 tok/s), each stream slowing from 568
+  to 263 tok/s.
+- **The cap depends on the work.** Short prompts are decode-bound and scale with
+  slots, sub-linearly (a mixture of experts shares less per step: four streams
+  touch up to four times the experts). Long prompts are prefill-bound: one 16k
+  prompt already saturates the GPU, so aggregate throughput stays at 1.4-1.5x
+  whatever the slot count. That is GPU compute, not memory or slots.
+- **Four is a reasonable default** for a model shared by always-on jobs that send
+  short requests; raising it helps only a burst of short ones and costs each
+  stream speed. llama.cpp and Flash-Next are not measured yet.

@@ -15,6 +15,7 @@ path. Nothing here touches the GPU, LM Studio, or `fm`.
 import importlib.util
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -1025,6 +1026,131 @@ class UnloadKeepTests(unittest.TestCase):
     def test_no_keep_drains_as_before(self):
         self.qb.unload_lmstudio()
         self.assertEqual(self.calls, ["unload"])
+
+
+class _FakeChatServer:
+    """A local OpenAI-style streaming server: records when each request arrives and what it
+    asked, answers after a fixed delay, and can be told to fail some requests."""
+
+    def __init__(self, ttft=0.05, decode=0.10, tokens=20, fail_every=0):
+        import http.server
+        import threading as th
+
+        outer = self
+        self.arrivals, self.prompts, self.count = [], [], 0
+        self.ttft, self.decode, self.tokens, self.fail_every = ttft, decode, tokens, fail_every
+        self.lock = th.Lock()
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                with outer.lock:
+                    outer.count += 1
+                    n = outer.count
+                    outer.arrivals.append(time.monotonic())
+                    outer.prompts.append(body["messages"][0]["content"])
+                if outer.fail_every and n % outer.fail_every == 0:
+                    self.send_response(500)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                time.sleep(outer.ttft)
+                for piece in ("Hello", " there"):
+                    self.wfile.write(("data: " + json.dumps({"model": "m", "choices": [{"delta": {"content": piece}}]}) + "\n\n").encode())
+                    self.wfile.flush()
+                time.sleep(outer.decode)
+                usage = {"prompt_tokens": 10, "completion_tokens": outer.tokens}
+                self.wfile.write(("data: " + json.dumps({"model": "m", "choices": [], "usage": usage}) + "\n\n").encode())
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}/v1/chat/completions"
+        th.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class ConcurrencyTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        self.server = _FakeChatServer()
+        os.environ["FAKE_URL"] = self.server.url
+
+    def tearDown(self):
+        import os
+        self.server.close()
+        os.environ.pop("FAKE_URL", None)
+
+    def test_levels_parse_sorted_unique_and_reject_nonsense(self):
+        self.assertEqual(bench.parse_levels("8, 1,2,4,2"), [1, 2, 4, 8])
+        for bad in ("", "0", "a,b", "-1,2"):
+            with self.assertRaises(ValueError, msg=bad):
+                bench.parse_levels(bad)
+
+    def test_percentile_is_nearest_rank(self):
+        self.assertIsNone(bench.percentile([], 0.5))
+        self.assertEqual(bench.percentile([5], 0.95), 5)
+        self.assertEqual(bench.percentile([1, 2, 3, 4], 0.5), 2)
+        self.assertEqual(bench.percentile([1, 2, 3, 4], 0.95), 4)
+
+    def test_round_sends_every_stream_together_with_its_own_prompt(self):
+        prompts = [bench.build_prompt(f"t-{k}", 0) for k in range(4)]
+        rnd = bench.run_round("m", prompts, 16, "fake")
+        self.assertEqual(len(rnd["samples"]), 4)
+        self.assertEqual(rnd["errors"], [])
+        self.assertEqual(len(set(self.server.prompts)), 4)
+        # They left together: all four arrived inside a small window, and the round took about
+        # one request's time, not four.
+        self.assertLess(max(self.server.arrivals) - min(self.server.arrivals), 0.1)
+        self.assertLess(rnd["wall"], 0.5)
+        # 4 streams x 20 tokens over one wall time: four times a single stream's rate.
+        self.assertAlmostEqual(rnd["agg_tps"], 80 / rnd["wall"], places=3)
+
+    def test_failed_streams_are_counted_not_raised(self):
+        self.server.fail_every = 2
+        prompts = [bench.build_prompt(f"f-{k}", 0) for k in range(4)]
+        rnd = bench.run_round("m", prompts, 16, "fake")
+        self.assertEqual(len(rnd["samples"]) + len(rnd["errors"]), 4)
+        self.assertEqual(len(rnd["errors"]), 2)
+
+    def test_bench_model_rows_carry_the_concurrency_fields(self):
+        saved = (bench.warm_up_model, bench.free_memory_gb)
+        bench.warm_up_model = lambda *a, **k: ([1.0], True)
+        bench.free_memory_gb = lambda: 50.0
+        try:
+            rows = list(bench.bench_model("fake:m", [0], 2, 16, False, unload=False,
+                                          concurrency=(1, 2, 4), slots=4))
+        finally:
+            bench.warm_up_model, bench.free_memory_gb = saved
+        self.assertEqual([r["concurrency"] for r in rows], [1, 2, 4])
+        for r in rows:
+            self.assertEqual(r["slots"], 4)
+            self.assertEqual(r["failures"], 0)
+            self.assertEqual(r["streams"], 2 * r["concurrency"])
+            self.assertEqual(r["runs"], 2)
+            for key in ("agg_tps", "wall_s", "ttft_p50", "ttft_p95", "total_p95", "decode_tps"):
+                self.assertIsNotNone(r[key], key)
+        # The fake serves any number at once, so aggregate throughput grows with the streams.
+        self.assertGreater(rows[2]["agg_tps"], 2.5 * rows[0]["agg_tps"])
+
+    def test_plain_runs_have_no_concurrency_fields_beyond_the_level(self):
+        saved = (bench.warm_up_model, bench.free_memory_gb)
+        bench.warm_up_model = lambda *a, **k: ([1.0], True)
+        bench.free_memory_gb = lambda: 50.0
+        try:
+            rows = list(bench.bench_model("fake:m", [0], 2, 16, False, unload=False))
+        finally:
+            bench.warm_up_model, bench.free_memory_gb = saved
+        self.assertEqual(rows[0]["concurrency"], 1)
+        self.assertNotIn("agg_tps", rows[0])
 
 
 class WriteSummaryTests(unittest.TestCase):

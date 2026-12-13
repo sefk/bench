@@ -355,6 +355,11 @@ def _read_rows(results_dir: Path) -> list[dict]:
         if not isinstance(data, list):
             continue
         for raw_row in data:
+            # A concurrency row (N simultaneous streams) measures something else: averaged
+            # into the single-stream rows it would drag every speed chart toward whatever
+            # N it was. They are kept in the files and left out of these rows.
+            if (raw_row.get("concurrency") or 1) > 1:
+                continue
             row = dict(raw_row)
             row["date"] = date
             row["source_file"] = path.name
