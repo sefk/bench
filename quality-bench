@@ -639,8 +639,11 @@ def ask_engine(engine):
     # to continue. ds4 renders a trailing assistant message as a *finished*
     # turn and generates the next one -- 750 answers of "<|im_start|>user".
     # Such a server gets <ENGINE>_PREFILL=0 and its own no-think switch (ds4:
-    # the `qwen3.8-flash-next-no-think` model alias).
+    # the `qwen3.8-flash-next-no-think` model alias). A server whose no-think
+    # switch is a request field (DeepSeek V4.1's template: reasoning_effort
+    # "none" selects its non-thinking "chat" mode) gets <ENGINE>_NOTHINK_EFFORT=none.
     prefill = os.environ.get(f"{engine.upper()}_PREFILL", "1") != "0"
+    nothink_effort = os.environ.get(f"{engine.upper()}_NOTHINK_EFFORT")
 
     def ask(model, prompt, max_tokens, mode):
         messages = [{"role": "user", "content": prompt}]
@@ -655,6 +658,8 @@ def ask_engine(engine):
         }
         if mode.startswith("effort-"):
             payload["reasoning_effort"] = mode.removeprefix("effort-")
+        elif mode == "no-think" and nothink_effort:
+            payload["reasoning_effort"] = nothink_effort
         for attempt in range(LMSTUDIO_RETRIES):
             try:
                 raw = http_json(url, payload)

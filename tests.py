@@ -463,6 +463,31 @@ class EngineTests(unittest.TestCase):
             quality.http_json = original
             os.environ.pop("FAKE_URL"); os.environ.pop("FAKE_PREFILL", None)
 
+    def test_engine_nothink_effort_is_sent_only_in_no_think_mode(self):
+        import os
+        sent = {}
+
+        def fake_http_json(url, payload, timeout=0):
+            sent.clear(); sent.update(payload)
+            return json.dumps({"choices": [{"message": {"content": "B"}, "finish_reason": "stop"}], "usage": {}})
+
+        original = quality.http_json
+        quality.http_json = fake_http_json
+        os.environ["FAKE_URL"] = "http://localhost:1/v1/chat/completions"
+        os.environ["FAKE_PREFILL"] = "0"
+        try:
+            quality.ask_engine("fake")("m", "q?", 8, "no-think")
+            self.assertNotIn("reasoning_effort", sent)
+            os.environ["FAKE_NOTHINK_EFFORT"] = "none"
+            quality.ask_engine("fake")("m", "q?", 8, "no-think")
+            self.assertEqual(sent["reasoning_effort"], "none")
+            quality.ask_engine("fake")("m", "q?", 8, "effort-low")
+            self.assertEqual(sent["reasoning_effort"], "low")
+        finally:
+            quality.http_json = original
+            for k in ("FAKE_URL", "FAKE_PREFILL", "FAKE_NOTHINK_EFFORT"):
+                os.environ.pop(k, None)
+
     def test_chat_template_tokens_in_an_answer_fail_loudly(self):
         import os
         original = quality.http_json
