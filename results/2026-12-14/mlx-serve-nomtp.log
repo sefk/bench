@@ -1,0 +1,429 @@
+[mem] MLX buffer-pool cap 8192 MB (was 249036 MB)
+Logging to /Users/sefk/.mlx-serve/logs/mlx-serve-11234.log (rotates at 32 MB)
+mlx-serve 26.12.4 (MLX 0.33.0)
+[args] model: /Users/sefk/models/DeepSeek-V4.1-Flash-1214-MLX-256GB
+[args] drafter: <none>
+[args] serve: 127.0.0.1:11234, ctx-size=262144, pld=on, no-vision=false, prevent-sleep=true
+[args] kv-quant: off
+[args] kv-attn-mode: auto
+Metal GPU: true
+Model: deepseek_v41 (40 layers, 5120-dim, head_dim=512, 64h/1kv, 0-bit affine quant)
+Loading tokenizer...
+  parsed tokenizer (6 MB) in 19ms
+  loaded 128000 vocab entries in 2ms
+  loaded 127741 merges in 3ms
+Tokenizer loaded: 129280 vocab, 127741 merges, 1283 special tokens (byte-level BPE)
+chat: deepseek_v41 — using the embedded V4.1 transcription
+[registry] max_resident_models=3, max_resident_mem=240.0 GB
+[preflight] weights ~194.19 GB, available 233.05 GB
+Loading engram-proj-47.safetensors...
+Loading layer-36-a.safetensors...
+Loading layer-12-b.safetensors...
+Loading layer-05-b.safetensors...
+Loading layer-21-a.safetensors...
+Loading layer-18-a.safetensors...
+Loading layer-25-a.safetensors...
+Loading layer-01-b.safetensors...
+Loading layer-16-b.safetensors...
+Loading layer-32-a.safetensors...
+Loading layer-38-b.safetensors...
+Loading layer-22-a.safetensors...
+Loading layer-06-b.safetensors...
+Loading layer-11-b.safetensors...
+Loading layer-35-a.safetensors...
+Loading layer-28-b.safetensors...
+Loading layer-31-a.safetensors...
+Loading layer-15-b.safetensors...
+Loading layer-02-b.safetensors...
+Loading layer-26-a.safetensors...
+Loading mtp-2.safetensors...
+Loading layer-08-a.safetensors...
+Loading layer-08-b.safetensors...
+Loading mtp-1.safetensors...
+Loading layer-15-a.safetensors...
+Loading layer-31-b.safetensors...
+Loading layer-26-b.safetensors...
+Loading layer-02-a.safetensors...
+Loading layer-28-a.safetensors...
+Loading layer-06-a.safetensors...
+Loading layer-22-b.safetensors...
+Loading layer-35-b.safetensors...
+Loading layer-11-a.safetensors...
+Loading engram-proj-48.safetensors...
+Loading layer-38-a.safetensors...
+Loading layer-01-a.safetensors...
+Loading layer-25-b.safetensors...
+Loading layer-32-b.safetensors...
+Loading layer-16-a.safetensors...
+Loading layer-18-b.safetensors...
+Loading layer-12-a.safetensors...
+Loading layer-36-b.safetensors...
+Loading layer-21-b.safetensors...
+Loading layer-05-a.safetensors...
+Loading layer-20-b.safetensors...
+Loading layer-04-a.safetensors...
+Loading layer-13-a.safetensors...
+Loading layer-37-b.safetensors...
+Loading layer-19-b.safetensors...
+Loading shard-43.safetensors...
+Loading layer-33-b.safetensors...
+Loading layer-17-a.safetensors...
+Loading layer-00-a.safetensors...
+Loading layer-24-b.safetensors...
+Loading shard-01.safetensors...
+Loading layer-39-a.safetensors...
+Loading layer-34-b.safetensors...
+Loading layer-10-a.safetensors...
+Loading layer-07-a.safetensors...
+Loading layer-23-b.safetensors...
+Loading layer-29-a.safetensors...
+Loading layer-27-b.safetensors...
+Loading layer-03-a.safetensors...
+Loading layer-14-a.safetensors...
+Loading layer-30-b.safetensors...
+Loading layer-09-b.safetensors...
+Loading layer-09-a.safetensors...
+Loading layer-03-b.safetensors...
+Loading layer-27-a.safetensors...
+Loading layer-30-a.safetensors...
+Loading layer-14-b.safetensors...
+Loading layer-29-b.safetensors...
+Loading layer-10-b.safetensors...
+Loading layer-34-a.safetensors...
+Loading layer-23-a.safetensors...
+Loading layer-07-b.safetensors...
+Loading shard-02.safetensors...
+Loading layer-39-b.safetensors...
+Loading layer-17-b.safetensors...
+Loading layer-33-a.safetensors...
+Loading layer-24-a.safetensors...
+Loading layer-00-b.safetensors...
+Loading layer-19-a.safetensors...
+Loading layer-04-b.safetensors...
+Loading layer-20-a.safetensors...
+Loading layer-37-a.safetensors...
+Loading layer-13-b.safetensors...
+Loading mtp-0.safetensors...
+Loaded 1952 weights from 88 file(s)
+deepseek_v41: lm head requantized to 8-bit (MLX_SERVE_DSV41_HEAD8=0 keeps it dense)
+[dsv41] the fused hc kernels run at 1024 threads a threadgroup
+[wired] mode=max limit=223986 MB, wired 126259 of 126259 MB tracked
+[wired] mode=max limit=234755 MB, wired 126345 of 126345 MB tracked
+[wired] mode=max limit=234759 MB, wired 128198 of 128198 MB tracked
+[wired] mode=max limit=234758 MB, wired 130051 of 130051 MB tracked
+[wired] mode=max limit=234731 MB, wired 131904 of 131904 MB tracked
+[wired] mode=max limit=234814 MB, wired 133757 of 133757 MB tracked
+[wired] mode=max limit=234727 MB, wired 135609 of 135609 MB tracked
+[wired] mode=max limit=234724 MB, wired 137462 of 137462 MB tracked
+[wired] mode=max limit=234727 MB, wired 139316 of 139316 MB tracked
+[wired] mode=max limit=234724 MB, wired 141169 of 141169 MB tracked
+[wired] mode=max limit=234727 MB, wired 143021 of 143021 MB tracked
+[wired] mode=max limit=236580 MB, wired 144874 of 144874 MB tracked
+[wired] mode=max limit=234723 MB, wired 146727 of 146727 MB tracked
+[wired] mode=max limit=234720 MB, wired 148580 of 148580 MB tracked
+[wired] mode=max limit=234717 MB, wired 150438 of 150438 MB tracked
+[wired] mode=max limit=234739 MB, wired 152291 of 152291 MB tracked
+[wired] mode=max limit=234736 MB, wired 154144 of 154144 MB tracked
+[wired] mode=max limit=236589 MB, wired 155997 of 155997 MB tracked
+[wired] mode=max limit=234736 MB, wired 157850 of 157850 MB tracked
+[wired] mode=max limit=234693 MB, wired 159703 of 159703 MB tracked
+[wired] mode=max limit=234691 MB, wired 161566 of 161566 MB tracked
+[wired] mode=max limit=234688 MB, wired 163419 of 163419 MB tracked
+[wired] mode=max limit=234685 MB, wired 165272 of 165272 MB tracked
+[wired] mode=max limit=236537 MB, wired 167125 of 167125 MB tracked
+[wired] mode=max limit=234683 MB, wired 168983 of 168983 MB tracked
+[wired] mode=max limit=234680 MB, wired 170836 of 170836 MB tracked
+[wired] mode=max limit=234717 MB, wired 172689 of 172689 MB tracked
+[wired] mode=max limit=234689 MB, wired 174542 of 174542 MB tracked
+[wired] mode=max limit=234687 MB, wired 176400 of 176400 MB tracked
+[wired] mode=max limit=236540 MB, wired 178253 of 178253 MB tracked
+[wired] mode=max limit=234706 MB, wired 180106 of 180106 MB tracked
+[wired] mode=max limit=234703 MB, wired 181959 of 181959 MB tracked
+[wired] mode=max limit=236561 MB, wired 183817 of 183817 MB tracked
+[wired] mode=max limit=238414 MB, wired 185670 of 185670 MB tracked
+[wired] mode=max limit=242120 MB, wired 189376 of 189376 MB tracked
+[wired] mode=max limit=234665 MB, wired 191234 of 191234 MB tracked
+[wired] mode=max limit=234646 MB, wired 195480 of 195480 MB tracked
+[wired] mode=max limit=234742 MB, wired 197872 of 197872 MB tracked
+deepseek_v41: 40 layers, engram 2 layers, DSpark 0 stages
+deepseek_v41: fused mxfp4 MoE decode kernels on
+deepseek_v41: wide NAX indexer + gather kernels on
+[plugin] deepseek_v41 serves deepseek_v41 (40 layers)
+Context size of DeepSeek-V4.1-Flash-1214-MLX-256GB: 262144 tokens (launch_flag; model max 1048576; memory 5701632) [epoch 0]
+[suppress] 1228 of 1229 flagged specials masked from sampling (template + eos exempt); 0 padding rows past id 129280 of 129280
+[suppress] suppress_cjk ready: 38177 CJK tokens of 129280
+Vision encoder: DeepSeek-V4.1 ViT (depth=32, hidden=1024, heads=16, patch=14, downsample=3)
+[gather-nax] paired SwiGLU engaged (fused bank): M=192 E=384 N=2304 K=5120
+[gather-nax] engaged: db bm=32 bk=64 M=192 E=384 N=5120 K=2304 affine
+Warmup complete (133 ms).
+Model ready (loaded on inference thread).
+Hot prefix cache: ENABLED (capacity=8, mem-cap=2048.0 MB)
+Concurrency: --max-concurrent=4, batched decode on
+Request timeout: 300s
+Reasoning budget: unlimited
+PLD speculative decoding: ENABLED (draft_len=5, key_len=3; default for new requests)
+
+Server listening on http://127.0.0.1:11234
+  GET  /
+  GET  /health
+  GET  /props
+  GET  /v1/models
+  POST /v1/chat/completions
+  POST /v1/completions
+  POST /v1/embeddings
+  POST /v1/decisions, /v1/systemone (Laya, Kev, D1, Clef)
+  POST /v1/messages (Anthropic)
+  POST /v1/responses (OpenAI Responses)
+  POST /v1/responses/compact
+  GET  /v1/responses/{id}
+  DEL  /v1/responses/{id}
+  POST /tokenize
+  POST /detokenize
+
+RSS: 76.2G  Mem: 88%  CPU: 6%  GPU: 86%
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+[keep-awake] spinner started
+  [hot-cache] resident=5.95 / 2048.00 MB (1/2 entries)
+  [hot-cache] resident=11.89 / 2048.00 MB (2/2 entries)
+  [hot-cache] decode-end checkpoint at 44 (24 prompt + 20 generated)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 44 tokens, 5.94 MB)
+  [hot-cache] resident=12.36 / 2048.00 MB (2/2 entries)
+  [hot-cache] skipped module snapshot (257 tokens, 6.60 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+[repro] inputs=8c20af169d02e51c plan=2ea75e5d6df5538f width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+  [hot-cache] evicted LRU entry (count cap; key=0; was 23 tokens, 5.95 MB)
+  [hot-cache] resident=13.03 / 2048.00 MB (2/2 entries)
+  [hot-cache] skipped module snapshot (284 tokens, 6.60 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+  [hot-cache] evicted LRU entry (count cap; key=0; was 255 tokens, 6.41 MB)
+  [hot-cache] resident=13.21 / 2048.00 MB (2/2 entries)
+  [hot-cache] skipped module snapshot (260 tokens, 6.60 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+  [hot-cache] evicted LRU entry (count cap; key=0; was 263 tokens, 6.61 MB)
+  [hot-cache] resident=13.21 / 2048.00 MB (2/2 entries)
+  [hot-cache] skipped module snapshot (261 tokens, 6.61 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  spec=disabled (deepseek_v41 serves serial-only)
+  [hot-cache] evicted LRU entry (count cap; key=0; was 258 tokens, 6.60 MB)
+  [hot-cache] resident=13.21 / 2048.00 MB (2/2 entries)
+  [hot-cache] skipped module snapshot (262 tokens, 6.60 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+Warm requests complete (6 of 6, 3293 ms).
+Start-up work done: /health reports ok.
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=512, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=75b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup-0] Count from 1 to 400, one number per line."
+[admission] needed=695 MB available=41910 MB reclaimable=0 MB width=8192 verdict=admit
+  prompt=63 tokens, max_gen=512, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] resident=5.94 / 2048.00 MB (1/8 entries)
+  [hot-cache] resident=13.40 / 2048.00 MB (2/8 entries)
+  [hot-cache] decode-end checkpoint at 575 (63 prompt + 512 generated)
+  <- 63+512 tokens streamed [prefill: 226.2 tok/s, decode: 61.3 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=512, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=75b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup-1] Count from 1 to 400, one number per line."
+  prompt=63 tokens, max_gen=512, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] resident=19.34 / 2048.00 MB (3/8 entries)
+  [hot-cache] resident=26.81 / 2048.00 MB (4/8 entries)
+  [hot-cache] decode-end checkpoint at 575 (63 prompt + 512 generated)
+  <- 63+512 tokens streamed [prefill: 358.9 tok/s, decode: 62.6 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=512, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=75b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup-2] Count from 1 to 400, one number per line."
+  prompt=63 tokens, max_gen=512, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] resident=32.75 / 2048.00 MB (5/8 entries)
+  [hot-cache] resident=40.21 / 2048.00 MB (6/8 entries)
+  [hot-cache] decode-end checkpoint at 575 (63 prompt + 512 generated)
+  <- 63+512 tokens streamed [prefill: 359.1 tok/s, decode: 62.9 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=512, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=75b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup-3] Count from 1 to 400, one number per line."
+  prompt=63 tokens, max_gen=512, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] resident=46.15 / 2048.00 MB (7/8 entries)
+  [hot-cache] resident=53.62 / 2048.00 MB (8/8 entries)
+  [hot-cache] decode-end checkpoint at 575 (63 prompt + 512 generated)
+  <- 63+512 tokens streamed [prefill: 351.5 tok/s, decode: 63.0 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=512, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=75b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup-4] Count from 1 to 400, one number per line."
+  prompt=63 tokens, max_gen=512, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 575 tokens, 7.47 MB)
+  [hot-cache] resident=52.09 / 2048.00 MB (8/8 entries)
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 575 tokens, 7.47 MB)
+  [hot-cache] resident=52.09 / 2048.00 MB (8/8 entries)
+  [hot-cache] decode-end checkpoint at 575 (63 prompt + 512 generated)
+  <- 63+512 tokens streamed [prefill: 353.9 tok/s, decode: 62.8 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=73b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup] Count from 1 to 400, one number per line."
+  prompt=61 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 575 tokens, 7.47 MB)
+  [hot-cache] resident=50.56 / 2048.00 MB (8/8 entries)
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 575 tokens, 7.47 MB)
+  [hot-cache] resident=49.90 / 2048.00 MB (8/8 entries)
+  [hot-cache] decode-end checkpoint at 317 (61 prompt + 256 generated)
+  <- 61+256 tokens streamed [prefill: 241.1 tok/s, decode: 62.0 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=74b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/short-0] Count from 1 to 400, one number per line."
+  prompt=62 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 575 tokens, 7.47 MB)
+  [hot-cache] resident=48.39 / 2048.00 MB (8/8 entries)
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 317 tokens, 6.81 MB)
+  [hot-cache] resident=48.37 / 2048.00 MB (8/8 entries)
+  [hot-cache] decode-end checkpoint at 318 (62 prompt + 256 generated)
+  <- 62+256 tokens streamed [prefill: 293.8 tok/s, decode: 62.9 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=74b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/short-1] Count from 1 to 400, one number per line."
+  prompt=62 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] evicted LRU entry (decode-end checkpoint, for room; key=0; was 318 tokens, 6.80 MB)
+  [hot-cache] resident=47.52 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (318 tokens, 6.80 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 62+256 tokens streamed [prefill: 351.5 tok/s, decode: 62.7 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=74b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/short-2] Count from 1 to 400, one number per line."
+  prompt=62 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.000 (threshold=0.010)
+  pld=disabled (ngram-score=0.000 < gate threshold 0.010)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+  [hot-cache] evicted LRU entry (count cap; key=0; was 62 tokens, 5.94 MB)
+  [hot-cache] resident=47.54 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (318 tokens, 6.80 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 62+256 tokens streamed [prefill: 356.6 tok/s, decode: 62.5 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=16209b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup] Read the following word list. Then write a long,..."
+  prompt=3194 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.162 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 3065 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 62 tokens, 5.94 MB)
+  [hot-cache] resident=59.15 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (3450 tokens, 17.54 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 3194+256 tokens streamed [prefill: 1071.1 tok/s, decode: 61.6 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=16212b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/4000tok-0] Read the following word list. Then write a lo..."
+  prompt=3245 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.176 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 3116 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 62 tokens, 5.94 MB)
+  [hot-cache] resident=70.75 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (3501 tokens, 17.55 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 3245+256 tokens streamed [prefill: 2306.6 tok/s, decode: 61.8 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=16218b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/4000tok-1] Read the following word list. Then write a lo..."
+  prompt=3248 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.170 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 3119 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 62 tokens, 5.94 MB)
+  [hot-cache] resident=82.37 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (3504 tokens, 17.54 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 3248+256 tokens streamed [prefill: 2302.5 tok/s, decode: 61.9 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=16216b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/4000tok-2] Read the following word list. Then write a lo..."
+  prompt=3227 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.166 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 3098 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 62 tokens, 5.94 MB)
+  [hot-cache] resident=93.97 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (3483 tokens, 17.55 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 3227+256 tokens streamed [prefill: 2400.3 tok/s, decode: 62.1 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=64215b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/warmup] Read the following word list. Then write a long,..."
+  prompt=12612 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.183 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[hot-cache] module restored source=ram id=33 position=3192 (cut from a longer entry)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 1099 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 60 tokens, 5.94 MB)
+  [hot-cache] resident=139.12 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (12868 tokens, 51.07 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 12612+256 tokens streamed [prefill: 2761.1 tok/s (3192 cached / 12612 total), decode: 61.4 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=64218b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/16000tok-0] Read the following word list. Then write a l..."
+  prompt=12554 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.185 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4233 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 61 tokens, 5.95 MB)
+  [hot-cache] resident=184.25 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (12810 tokens, 51.07 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 12554+256 tokens streamed [prefill: 3092.9 tok/s, decode: 61.4 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=64216b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/16000tok-1] Read the following word list. Then write a l..."
+  prompt=12696 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.186 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4375 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 61 tokens, 5.95 MB)
+  [hot-cache] resident=229.39 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (12952 tokens, 51.07 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 12696+256 tokens streamed [prefill: 3236.2 tok/s, decode: 61.4 tok/s] [length]
+  pld=enabled (draft_len=5, key_len=3)
+POST /v1/chat/completions (1 msgs, max_tokens=256, temp=0.00, top_p=1.00, top_k=0, stream=true, thinking=true, sys=0b, user=64216b, tools=0b, tool_msgs=0) 
+  > "[run 1797314489-6ef0b9c/16000tok-2] Read the following word list. Then write a l..."
+  prompt=12612 tokens, max_gen=256, ctx=262144
+  spec-gate: ngram-score=0.180 (threshold=0.010)
+  pld=enabled (streaming, draft_len=5, key_len=3)
+[repro] inputs=8c20af169d02e51c plan=3963dabd13271ade width=8192
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4096 rows encoder-only
+[dsv41] CED prefill: 4291 rows encoder-only, replay 128 rows
+  [hot-cache] evicted LRU entry (count cap; key=0; was 61 tokens, 5.95 MB)
+  [hot-cache] resident=274.52 / 2048.00 MB (8/8 entries)
+  [hot-cache] skipped module snapshot (12868 tokens, 51.07 MB; 2048.00 MB budget): a decode-end checkpoint takes no prompt boundary's room
+  <- 12612+256 tokens streamed [prefill: 3230.0 tok/s, decode: 61.3 tok/s] [length]
+
+Shutting down gracefully...

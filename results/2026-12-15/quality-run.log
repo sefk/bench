@@ -1,0 +1,37 @@
+
+=== mlxdspark:DeepSeek-V4.1-Flash-1214-MLX-256GB [no-think] 750 items (0 already done) ===
+  25/750  100.0% correct  1.14s/item  ~14m left
+  50/750  96.0% correct  1.21s/item  ~14m left
+  75/750  97.3% correct  1.20s/item  ~14m left
+  100/750  97.0% correct  1.23s/item  ~13m left
+  125/750  97.6% correct  1.24s/item  ~13m left
+  150/750  96.7% correct  1.23s/item  ~12m left
+  175/750  96.6% correct  1.27s/item  ~12m left
+  200/750  97.0% correct  1.32s/item  ~12m left
+  225/750  96.9% correct  1.32s/item  ~12m left
+  250/750  97.2% correct  1.31s/item  ~11m left
+  275/750  96.0% correct  1.22s/item  ~10m left
+  300/750  95.0% correct  1.14s/item  ~9m left
+  325/750  94.2% correct  1.07s/item  ~8m left
+  350/750  93.1% correct  1.02s/item  ~7m left
+  375/750  92.5% correct  0.97s/item  ~6m left
+  400/750  92.0% correct  0.93s/item  ~5m left
+  425/750  92.0% correct  0.89s/item  ~5m left
+  450/750  91.1% correct  0.86s/item  ~4m left
+  475/750  90.7% correct  0.83s/item  ~4m left
+  500/750  90.4% correct  0.80s/item  ~3m left
+  525/750  90.5% correct  0.78s/item  ~3m left
+  550/750  89.6% correct  0.76s/item  ~3m left
+  575/750  89.0% correct  0.74s/item  ~2m left
+  600/750  88.5% correct  0.72s/item  ~2m left
+  625/750  87.7% correct  0.70s/item  ~1m left
+  650/750  87.5% correct  0.69s/item  ~1m left
+  675/750  87.4% correct  0.67s/item  ~1m left
+  700/750  87.1% correct  0.66s/item  ~1m left
+  725/750  86.9% correct  0.65s/item  ~0m left
+  750/750  86.9% correct  0.63s/item  ~0m left
+
+model                              mode        gsm8k    mmlu    code            composite  ref  trunc
+-----------------------------------------------------------------------------------------------------
+deepseek/deepseek-v4.1-flash-1214@mlx-2-3bit no-think    97.2%   81.8%       -    86.9% [84.3-89.2]    0      0
+summary -> results/2026-12-15/quality.json

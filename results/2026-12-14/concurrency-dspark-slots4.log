@@ -1,0 +1,4 @@
+NOT measuring power -- throughput only. Any energy figure derived from these results is an assumption, not a measurement. Pass --power-log FILE to measure it.
+
+mlxdspark:DeepSeek-V4.1-Flash-1214-MLX-256GB
+  warmed up in 6 runs: 108.9 -> 117.4 tok/s

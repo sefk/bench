@@ -1,0 +1,25 @@
+[
+  {
+    "model": "deepseek/deepseek-v4.1-flash-1214@mlx-2-3bit",
+    "backend": "mlxdspark",
+    "engine": "mlxdspark",
+    "target": "deepseek/deepseek-v4.1-flash-1214@mlx-2-3bit",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 175,
+    "code": {
+      "n": 175,
+      "correct": 104,
+      "pct": 59.42857142857143,
+      "ci95": [
+        52.02655516514577,
+        66.4255275717566
+      ],
+      "max_tokens": 16384,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 23,
+    "median_latency_s": 17.312
+  }
+]

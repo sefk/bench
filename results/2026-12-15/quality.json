@@ -1,0 +1,47 @@
+[
+  {
+    "model": "deepseek/deepseek-v4.1-flash-1214@mlx-2-3bit",
+    "backend": "mlxdspark",
+    "engine": "mlxdspark",
+    "target": "deepseek/deepseek-v4.1-flash-1214@mlx-2-3bit",
+    "mode": "no-think",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 243,
+      "pct": 97.2,
+      "ci95": [
+        94.33415330541291,
+        98.63721151422264
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 409,
+      "pct": 81.8,
+      "ci95": [
+        78.17966571116197,
+        84.93540855027257
+      ],
+      "max_tokens": 8,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 652,
+      "pct": 86.93333333333334,
+      "ci95": [
+        84.33179175646909,
+        89.15844810293903
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 0,
+    "median_latency_s": 0.321
+  }
+]

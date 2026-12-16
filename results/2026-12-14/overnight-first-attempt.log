@@ -1,0 +1,19 @@
+=== 22:00:11 start; stop at 06:30:00
+=== 22:00:12 quiesced: free memory 95%, swap 2645.88M
+=== 22:00:52 mlx-serve up (dspark), model id DeepSeek-V4.1-Flash-1214-MLX-256GB; free 15%, footprint 200 GB
+=== 22:00:52 A speed (DSpark on)
+=== 22:00:53 A exit 1
+=== 22:00:53 B quality GSM8K+MMLU (effort low)
+=== 22:00:53 B exit 1
+=== 22:00:53 D concurrency 1,2,4 (4 slots)
+=== 22:00:53 D exit 1
+=== 22:00:53 E LiveCodeBench 16k (up to 28147s)
+=== 22:00:53 E exit 1
+=== 22:01:29 mlx-serve up (nomtp), model id DeepSeek-V4.1-Flash-1214-MLX-256GB; free 18%, footprint 193 GB
+=== 22:01:29 C speed (plain decode)
+=== 22:03:24 C exit 0
+=== 22:03:24 all done
+.tmp/overnight-1214.sh: line 24: 26948 Terminated: 15          ( while true; do
+    lms ps 2> /dev/null | grep -q -E "^(unsloth|qwen|gpt|openai|text-)" && lms unload --all > /dev/null 2>&1; sleep 20;
+done )
+=== 22:03:28 restored: LM Studio server 200, pin and wrgpt-buddy unpaused (the workhorse reloads on its own)

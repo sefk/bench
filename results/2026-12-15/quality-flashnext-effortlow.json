@@ -1,0 +1,47 @@
+[
+  {
+    "model": "qwen3.8-flash-next@q8_0",
+    "backend": "lmstudio",
+    "engine": "lmstudio",
+    "target": "qwen3.8-flash-next@q8_0",
+    "mode": "effort-low",
+    "machine": "M5 Ultra 256 GB",
+    "n": 750,
+    "gsm8k": {
+      "n": 250,
+      "correct": 241,
+      "pct": 96.4,
+      "ci95": [
+        93.30088524397114,
+        98.0946937312638
+      ],
+      "max_tokens": 1536,
+      "pending": 0
+    },
+    "mmlu": {
+      "n": 500,
+      "correct": 417,
+      "pct": 83.4,
+      "ci95": [
+        79.88639930270354,
+        86.40427617943212
+      ],
+      "max_tokens": 1024,
+      "pending": 0
+    },
+    "composite": {
+      "n": 750,
+      "correct": 658,
+      "pct": 87.73333333333333,
+      "ci95": [
+        85.19129818002672,
+        89.8907880301267
+      ],
+      "max_tokens": 1536,
+      "pending": 59
+    },
+    "refused": 0,
+    "truncated": 65,
+    "median_latency_s": 3.475
+  }
+]

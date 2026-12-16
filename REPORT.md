@@ -331,6 +331,10 @@ figure is a lower bound there.
   knowledge-heavy work, and useless past ~3k tokens of context.
 - **Keep models on whatever disk is convenient.** Costs ~6 s per cold load and
   nothing thereafter.
+- **For the hard-model slot, DeepSeek V4.1 at low reasoning effort beats Flash-Next
+  Q8** (MMLU 89.4 against 83.0, code 85.7 against 68.6), and is faster, but needs
+  about 200 GB and scales poorly under concurrency. With reasoning off the two
+  are tied on GSM8K and MMLU and Flash-Next leads on code. See 2026-12-14.
 
 ## The M5 Max, 128 GB
 
@@ -882,3 +886,73 @@ Learned:
 - **Four is a reasonable default** for a model shared by always-on jobs that send
   short requests; raising it helps only a burst of short ones and costs each
   stream speed. llama.cpp and Flash-Next are not measured yet.
+
+### 2026-12-14 to 12-16 — DeepSeek V4.1 Flash on mlx-serve, and what reasoning does to the comparison
+
+`DeepSeek-V4.1-Flash-1214` (botdevhq's 2/3-bit MLX build, about 200 GB resident) on
+stock `mlx-serve` with DSpark, which looks like its speculative-decoding (MTP)
+path, on the M5 Ultra 256 GB. It needs the whole machine: LM Studio is stopped
+and everything unloaded for the run. Raw data in `results/2026-12-14/` and
+`results/2026-12-15/`. The first launch on 12-14 at 22:00 failed on every DSpark
+job (exit 1) and only the plain-decode speed run survived; the 22:16 rerun
+completed.
+
+Speed, single stream, decode tok/s (prefill in parentheses):
+
+| Prompt | DSpark | plain decode | Flash-Next Q8 | Qwen4 UD, Splash |
+|---|---|---|---|---|
+| short | 79.6 | 62.4 | 55.8 | 476 |
+| 4k | 71.0 (2,342) | 61.6 | 54.5 (982) | 345 (8,319) |
+| 16k | 64.7 (2,995) | 61.1 | 54.4 (1,016) | 330 (8,204) |
+| 128k | 68.7 (3,893), 26 s first token | not run | 47.8 (974), 105 s | 231 (7,291), 14 s |
+
+DSpark is worth 27% at short context and 6% at 16k. Concurrency at 4 slots, short
+prompts: aggregate 89, 117 and 143 tok/s at 1, 2 and 4 streams (1.6x at 4), each
+stream falling from 92 to 44 tok/s. At 4k prompts it is only 1.3x. Qwen4 on
+Splash reaches 2.6x on the same test.
+
+Quality has two modes, and they must not be mixed. DeepSeek's chat template takes
+`reasoning_effort: "none"` as its non-thinking mode (the same switch ds4's
+`deepseek-chat` alias used on 12-04), so a true no-think run needed a small change:
+`quality-bench` sends `<ENGINE>_NOTHINK_EFFORT` in no-think mode, with
+`<ENGINE>_PREFILL=0`. The overnight run on 12-14 used `reasoning_effort=low`, which
+DeepSeek honours by reasoning about 60 tokens per answer.
+
+| Model, mode | GSM8K | MMLU | Code, 16k | Truncated on code |
+|---|---|---|---|---|
+| DeepSeek V4.1, effort-low | 95.6 | **89.4** | **85.7** [79.8-90.1] | 19 |
+| DeepSeek V4.1, no-think | 97.2 | 81.8 | 59.4 [52.0-66.4] | 23 |
+| DeepSeek V4 Flash Q4_K, ds4, no-think (12-04) | 96.8 | 79.0 | not run | |
+| Flash-Next Q8, no-think | 96.4 | 83.0 | 68.6 | 12 |
+| Flash-Next Q8, thinking on | 96.4 | 83.4 | 49.1 [41.8-56.5] | 87 |
+
+Learned:
+
+- **The 12-14 headline was the mode, not only the model.** Ten points of MMLU and
+  26 of code separate DeepSeek's two modes. Compared at no-think, DeepSeek V4.1
+  and Flash-Next Q8 tie on GSM8K and MMLU, and Flash-Next leads code by 9 points
+  (its 68.6 sits just above DeepSeek's 66.4 upper bound). V4.1 is 2.8 MMLU points above the 12-04 V4 Q4_K run,
+  about the edge of the intervals.
+- **DeepSeek gets a lot from a short burst of reasoning; Flash-Next cannot give a
+  short one.** On Flash-Next's template `reasoning_effort` is only on or off:
+  `none` gave 0 reasoning tokens, and `low` and `high` were identical (95 tokens
+  on a trivial question). Its thinking is long. With a 1,024-token MMLU budget
+  65 of 750 answers truncated, and MMLU did not move (83.4 against 83.0).
+- **Thinking on Flash-Next costs more than it returns at 16k.** Half the code
+  problems (87 of 175) hit the limit and none of them passed; the 88 it finished
+  it solved 86 of (97.7%). Median 302 s a problem, 9.4 hours for the set,
+  against 31 s and about 3 hours for DeepSeek at effort-low. Its 49.1% is a floor
+  on what thinking can do, since a bigger budget would raise it at a cost not
+  measured here.
+- **Speed and fit.** DeepSeek decodes 20-45% faster than Flash-Next, prefills about
+  3x faster and returns a 128k prompt's first token in a quarter of the time, but
+  its footprint (about 200 GB) is slightly larger than Q8's 186 GB and its
+  concurrency scaling is weak. It is not a workhorse candidate: Qwen4 is 4-6x
+  faster in decode and the gap under concurrency is wider.
+
+Caveats: DeepSeek is a different quantization (2/3-bit MLX) from the 12-04 Q4_K
+run, and the code score at effort-low (85.7%) is a large jump that has not been
+spot-checked against the outputs. The effort-low GSM8K and MMLU rows share
+effort-low settings with the Qwen4 and gpt-oss rows (1,024-token MMLU budget);
+the no-think rows use the 8-token budget. gpt-oss-120b has a speed row but no
+quality row.

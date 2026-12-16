@@ -1,0 +1,25 @@
+[
+  {
+    "model": "qwen3.8-flash-next@q8_0",
+    "backend": "lmstudio",
+    "engine": "lmstudio",
+    "target": "qwen3.8-flash-next@q8_0",
+    "mode": "effort-low",
+    "machine": "M5 Ultra 256 GB",
+    "n": 175,
+    "code": {
+      "n": 175,
+      "correct": 86,
+      "pct": 49.142857142857146,
+      "ci95": [
+        41.8342156886353,
+        56.48832224437359
+      ],
+      "max_tokens": 16384,
+      "pending": 0
+    },
+    "refused": 0,
+    "truncated": 87,
+    "median_latency_s": 302.022
+  }
+]
